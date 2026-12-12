@@ -1,0 +1,19 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Publish
+        run: dotnet publish Aria.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o out
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: out/Aria.exe
