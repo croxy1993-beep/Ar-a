@@ -2,7 +2,7 @@ name: Build Aria
 on:
   workflow_dispatch:
   push:
-    tags: ['v*']
+    branches: [main]
 permissions:
   contents: write
 jobs:
@@ -14,11 +14,10 @@ jobs:
         with:
           dotnet-version: '8.0.x'
       - run: dotnet publish Aria.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o out
-      - uses: actions/upload-artifact@v4
+      - run: choco install innosetup -y --no-progress
+      - run: '& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer.iss'
+      - uses: softprops/action-gh-release@v2
         with:
-          name: Aria-exe
-          path: out/Aria.exe
-      - if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          files: out/Aria.exe
+          tag_name: v0.1.${{ github.run_number }}
+          name: Aria v0.1.${{ github.run_number }}
+          files: installer/Aria-Setup.exe
