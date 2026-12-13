@@ -6,6 +6,7 @@ using System.Globalization;
 using System.IO;
 using System.Net.NetworkInformation;
 using System.Threading.Tasks;
+using Microsoft.Win32;
 using System.Windows;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
@@ -19,6 +20,9 @@ public partial class MainWindow : Window
     readonly List<(string role, string text)> _history = new();
     System.Windows.Forms.NotifyIcon? _tray;
     bool _quit, _busy, _loadingModels, _loadingVoices;
+    WakeWordService? _wake;
+    bool _wakeOn = true;
+    UpdateInfo? _update;
     string? _ttsModel;
     bool _speak = true;
     string _voice = "Kore";
@@ -38,7 +42,7 @@ public partial class MainWindow : Window
         SetupTray();
         StartInfoTimers();
         Closing += OnClosing;
-        Loaded += async (_, _) => await StartupAsync();
+        Dispatcher.InvokeAsync(async () => { try { await StartupAsync(); } catch { } });
     }
 
     void SetState(AriaState s)
@@ -75,7 +79,7 @@ public partial class MainWindow : Window
         var weather = new DispatcherTimer { Interval = TimeSpan.FromMinutes(15) };
         weather.Tick += async (_, _) => await LoadWeatherAsync();
         weather.Start();
-        Loaded += async (_, _) => await LoadWeatherAsync();
+        _ = LoadWeatherAsync();
     }
 
     static string Fmt(long bytes)
@@ -160,6 +164,8 @@ public partial class MainWindow : Window
         await LoadModelsAsync();
         SetState(AriaState.Idle);
         Input.Focus();
+        StartWake();
+        _ = CheckUpdateAsync(manual: false);
     }
 
     async Task LoadModelsAsync()
@@ -265,7 +271,10 @@ public partial class MainWindow : Window
         _voice = ConfigStore.Get("voice") ?? "Kore";
         _style = ConfigStore.Get("style") ?? DefaultStyle;
         _speak = ConfigStore.Get("speak") != "0";
+        _wakeOn = ConfigStore.Get("wake") != "0";
         _loadingVoices = true;
+        WakeCheck.IsChecked = _wakeOn;
+        StartupCheck.IsChecked = ConfigStore.Get("startup") == "1";
         VoiceList.ItemsSource = Voices;
         VoiceList.SelectedItem = _voice;
         StyleBox.Text = _style;
@@ -313,6 +322,7 @@ public partial class MainWindow : Window
     {
         if (_gemini is null || (!_speak && !force)) return;
         if (_ttsModel is null) { StatusText.Text = "Ses modeli bulunamadı"; return; }
+        _wake?.Pause(); // Aria kendi sesini "Aria" sanmasın
         try
         {
             StatusText.Text = "Konuşuyor";
@@ -335,7 +345,118 @@ public partial class MainWindow : Window
         {
             SetState(AriaState.Idle);
             if (StatusText.Text == "Konuşuyor") StatusText.Text = "Sistem Çevrimiçi";
+            if (_wakeOn) _wake?.Resume();
         }
+    }
+
+    // ---- Mikrofon, "Aria" uyanma kelimesi ----
+    void StartWake()
+    {
+        if (!_wakeOn) return;
+        if (_wake is null)
+        {
+            var w = new WakeWordService();
+            if (!w.Init())
+            {
+                ReplyText.Text = "Arka planda dinleme açılamadı: " + w.Error + " Mikrofon düğmesi yine çalışır.";
+                return;
+            }
+            w.Wake += () => Dispatcher.InvokeAsync(async () => await VoiceTurnAsync());
+            _wake = w;
+        }
+        _wake.Resume();
+    }
+
+    void OnWakeToggle(object sender, RoutedEventArgs e)
+    {
+        if (_loadingVoices) return;
+        _wakeOn = WakeCheck.IsChecked == true;
+        ConfigStore.Set("wake", _wakeOn ? "1" : "0");
+        if (_wakeOn) StartWake(); else _wake?.Pause();
+    }
+
+    void OnStartupToggle(object sender, RoutedEventArgs e)
+    {
+        if (_loadingVoices) return;
+        bool on = StartupCheck.IsChecked == true;
+        ConfigStore.Set("startup", on ? "1" : "0");
+        try
+        {
+            using var k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true);
+            if (on) k?.SetValue("Aria", $"\"{Environment.ProcessPath}\" --tray");
+            else k?.DeleteValue("Aria", false);
+        }
+        catch { }
+    }
+
+    /// <summary>"Aria" denince ya da mikrofon düğmesine basınca: dinle, Gemini'ye gönder, cevabı seslendir.</summary>
+    async Task VoiceTurnAsync()
+    {
+        if (_busy || _gemini is null) return;
+        _busy = true;
+        try
+        {
+            _wake?.Pause();
+            StatusText.Text = "Dinliyorum";
+            SetState(AriaState.Listening);
+            System.Media.SystemSounds.Asterisk.Play();
+            await Task.Delay(450);
+            var wav = await MicRecorder.RecordAsync();
+            if (wav is null) return;
+
+            StatusText.Text = "Düşünüyor";
+            SetState(AriaState.Thinking);
+            var (said, reply) = await _gemini.AskAudioAsync(_history, wav);
+            if (string.IsNullOrWhiteSpace(reply)) return;
+            _history.Add(("user", string.IsNullOrWhiteSpace(said) ? "(sesli istek)" : said));
+            _history.Add(("model", reply));
+            ReplyText.Text = reply;
+            if (!IsVisible) _tray?.ShowBalloonTip(4000, "Aria", reply.Length > 200 ? reply[..200] : reply, System.Windows.Forms.ToolTipIcon.None);
+            await SpeakAsync(reply, force: true);
+        }
+        catch (Exception ex)
+        {
+            ReplyText.Text = ex.Message;
+        }
+        finally
+        {
+            SetState(AriaState.Idle);
+            StatusText.Text = "Sistem Çevrimiçi";
+            _busy = false;
+            if (_wakeOn) _wake?.Resume();
+        }
+    }
+
+    // ---- Güncelleme ----
+    async Task CheckUpdateAsync(bool manual)
+    {
+        if (manual) { UpdateText.Text = "Kontrol ediliyor…"; UpdateBtn.Content = "Güncellemeyi denetle"; }
+        var info = await Updater.CheckAsync();
+        _update = info;
+        if (info is null) { if (manual) UpdateText.Text = "Güncelleme bilgisi alınamadı."; return; }
+        if (info.Newer)
+        {
+            UpdateText.Text = $"Yeni sürüm var: {info.Tag}";
+            UpdateBtn.Content = "Güncelle";
+            if (!manual) ReplyText.Text = $"Yeni sürüm var ({info.Tag}). Ayarlar'dan güncelleyebilirsin.";
+        }
+        else if (manual) UpdateText.Text = $"Güncelsin ({info.Tag}).";
+    }
+
+    async void OnUpdate(object sender, RoutedEventArgs e)
+    {
+        if (_update?.Newer == true)
+        {
+            UpdateText.Text = "İndiriliyor, Aria yeniden başlayacak…";
+            try
+            {
+                await Updater.DownloadAndRunAsync(_update);
+                QuitApp();
+            }
+            catch (Exception ex) { UpdateText.Text = "Güncelleme başarısız: " + ex.Message; }
+            return;
+        }
+        await CheckUpdateAsync(manual: true);
     }
 
     // ---- Menü ve hızlı erişim ----
@@ -349,7 +470,7 @@ public partial class MainWindow : Window
     void OnNavSystem(object sender, RoutedEventArgs e) => Open("taskmgr");
     void OnNavSettings(object sender, RoutedEventArgs e) => OpenVoicePopup((UIElement)sender, PlacementMode.Right);
     void OnNavAbout(object sender, RoutedEventArgs e) => ReplyText.Text = "Aria · Gemini ile çalışan kişisel asistanın.";
-    void OnMic(object sender, RoutedEventArgs e) => ReplyText.Text = "Mikrofon ve \"Aria\" uyanma kelimesi bir sonraki sürümde gelecek.";
+    async void OnMic(object sender, RoutedEventArgs e) => await VoiceTurnAsync();
 
     void OnQuickSearch(object sender, RoutedEventArgs e)
     {
@@ -400,6 +521,7 @@ public partial class MainWindow : Window
     void QuitApp()
     {
         _quit = true;
+        _wake?.Dispose();
         TempService.Close();
         _tray?.Dispose();
         Application.Current.Shutdown();

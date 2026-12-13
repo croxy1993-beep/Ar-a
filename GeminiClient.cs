@@ -143,7 +143,7 @@ public sealed class GeminiClient
         throw new InvalidOperationException(lastError);
     }
 
-    static byte[] PcmToWav(byte[] pcm, int rate)
+    public static byte[] PcmToWav(byte[] pcm, int rate)
     {
         using var ms = new MemoryStream();
         using var w = new BinaryWriter(ms);
@@ -153,6 +153,54 @@ public sealed class GeminiClient
         w.Write((short)2); w.Write((short)16);
         w.Write(Encoding.ASCII.GetBytes("data")); w.Write(pcm.Length); w.Write(pcm);
         return ms.ToArray();
+    }
+
+    /// <summary>Sesli isteği Gemini'ye gönderir; hem ne dendiğini hem cevabı alır.</summary>
+    public async Task<(string transcript, string reply)> AskAudioAsync(IReadOnlyList<(string role, string text)> history, byte[] wav)
+    {
+        var model = Model ?? throw new InvalidOperationException("Kullanılabilir model bulunamadı.");
+        var contents = new List<object>();
+        foreach (var h in history) contents.Add(new { role = h.role, parts = new[] { new { text = h.text } } });
+        contents.Add(new
+        {
+            role = "user",
+            parts = new object[]
+            {
+                new { inline_data = new { mime_type = "audio/wav", data = Convert.ToBase64String(wav) } },
+                new { text = "Bu ses kaydı kullanıcının sesli isteği. Önce ne dediğini yaz, sonra cevap ver. Sadece şu JSON'u döndür: {\"transcript\":\"...\",\"reply\":\"...\"}. Ses boşsa ya da anlaşılmıyorsa reply boş olsun." }
+            }
+        });
+        var body = new
+        {
+            system_instruction = new { parts = new[] { new { text = SystemPrompt } } },
+            contents,
+            generationConfig = new { responseMimeType = "application/json" }
+        };
+        using var req = Req(HttpMethod.Post, $"{Base}/models/{model}:generateContent");
+        req.Content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json");
+        using var res = await _http.SendAsync(req);
+        var json = await res.Content.ReadAsStringAsync();
+        if (!res.IsSuccessStatusCode)
+        {
+            var s = json.Length > 220 ? json[..220] : json;
+            throw new InvalidOperationException($"Gemini hata döndürdü ({(int)res.StatusCode}, {model}). {s}");
+        }
+        using var doc = JsonDocument.Parse(json);
+        string text;
+        try
+        {
+            text = doc.RootElement.GetProperty("candidates")[0].GetProperty("content")
+                      .GetProperty("parts")[0].GetProperty("text").GetString() ?? "";
+        }
+        catch { return ("", ""); }
+        try
+        {
+            using var j = JsonDocument.Parse(text);
+            var tr = j.RootElement.TryGetProperty("transcript", out var t) ? t.GetString() ?? "" : "";
+            var rp = j.RootElement.TryGetProperty("reply", out var r) ? r.GetString() ?? "" : "";
+            return (tr, rp);
+        }
+        catch { return ("", text); }
     }
 
     public async Task<string> AskAsync(IReadOnlyList<(string role, string text)> history)

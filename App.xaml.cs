@@ -6,6 +6,8 @@ namespace Aria;
 
 public partial class App : Application
 {
+    public static MainWindow? Main;
+
     static void Log(string text)
     {
         try
@@ -29,10 +31,17 @@ public partial class App : Application
         AppDomain.CurrentDomain.UnhandledException += (_, ev) => Log(ev.ExceptionObject.ToString() ?? "bilinmeyen hata");
         try
         {
+            // Windows ile başlayınca (--tray) pencere açılmadan sistem tepsisinde çalışır.
+            if (Array.IndexOf(e.Args, "--tray") >= 0)
+            {
+                Main = new MainWindow();
+                return;
+            }
             var splash = new SplashWindow();
             splash.Finished += () =>
             {
                 var w = new MainWindow();
+                Main = w;
                 w.Show();
                 w.Activate();
             };

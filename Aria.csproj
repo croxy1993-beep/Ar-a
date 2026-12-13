@@ -14,6 +14,8 @@
   <ItemGroup>
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
     <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.*" />
+    <PackageReference Include="NAudio" Version="2.2.1" />
+    <PackageReference Include="System.Speech" Version="8.0.0" />
     <Resource Include="Assets\*.png" />
     <Resource Include="Assets\*.jpg" />
     <Resource Include="Assets\aria.ico" />

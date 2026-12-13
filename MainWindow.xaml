@@ -130,7 +130,14 @@
     </Window.Resources>
 
     <Grid>
-        <Image Source="Assets/bg.jpg" Stretch="UniformToFill"/>
+        <Viewbox Stretch="UniformToFill" ClipToBounds="True">
+            <Grid Width="1672" Height="941">
+                <Image Source="Assets/bg.jpg"/>
+                <Canvas>
+                    <local:CoreGlow x:Name="Glow" Width="130" Height="130" Canvas.Left="773" Canvas.Top="475"/>
+                </Canvas>
+            </Grid>
+        </Viewbox>
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="84"/>
@@ -289,15 +296,6 @@
                 </Border>
             </StackPanel>
 
-            <!-- Orta: gezegen ve ışık -->
-            <Viewbox Grid.Row="1" Grid.Column="2" Stretch="Uniform" Margin="0,0,0,0">
-                <Grid Width="740" Height="715">
-                    <Image Source="Assets/core.png"/>
-                    <Canvas>
-                        <local:CoreGlow x:Name="Glow" Width="120" Height="120" Canvas.Left="295" Canvas.Top="297"/>
-                    </Canvas>
-                </Grid>
-            </Viewbox>
             <Border Grid.Row="1" Grid.Column="2" VerticalAlignment="Bottom" HorizontalAlignment="Center" MaxWidth="640"
                     Margin="20,0,20,6" Padding="18,10" CornerRadius="14" Background="#7A041029">
                 <TextBlock x:Name="ReplyText" Text="Aria'ya bir şey sor." FontSize="16" TextWrapping="Wrap" TextAlignment="Center" Foreground="#E3EEFF"/>
@@ -373,7 +371,7 @@
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <Button Style="{StaticResource Round}" Margin="0" Width="54" Height="54" Content="&#xE720;" Click="OnMic" ToolTip="Mikrofon"/>
+                <Button Style="{StaticResource Round}" Margin="0" Width="54" Height="54" Content="&#xE720;" Click="OnMic" ToolTip="Mikrofon: basıp konuş. 'Aria' diyerek de çağırabilirsin."/>
                 <local:MiniBars x:Name="Bars" Grid.Column="1" Height="40" Margin="14,0,10,0"/>
                 <Border Grid.Column="2" Height="56" CornerRadius="28" Background="#CC041029" BorderBrush="#B03D8BFF" BorderThickness="1.5" Margin="0,0,16,0">
                     <Border.Effect><DropShadowEffect Color="#2F6BFF" BlurRadius="18" ShadowDepth="0" Opacity="0.35"/></Border.Effect>
@@ -397,11 +395,17 @@
                 <Border Background="#F0061030" BorderBrush="#803D7BFF" BorderThickness="1" CornerRadius="12" Width="300" Margin="0,0,0,8" Padding="14">
                     <StackPanel>
                         <CheckBox x:Name="SpeakCheck" Content="Cevapları sesli oku" Foreground="#EAF2FF" Checked="OnSpeakToggle" Unchecked="OnSpeakToggle"/>
+                        <CheckBox x:Name="WakeCheck" Content="Arka planda 'Aria' diye dinle" Foreground="#EAF2FF" Margin="0,8,0,0" Checked="OnWakeToggle" Unchecked="OnWakeToggle"/>
+                        <CheckBox x:Name="StartupCheck" Content="Windows ile birlikte başlat" Foreground="#EAF2FF" Margin="0,8,0,0" Checked="OnStartupToggle" Unchecked="OnStartupToggle"/>
                         <TextBlock Text="Ses" Style="{StaticResource Dim}" Margin="0,14,0,6"/>
-                        <ListBox x:Name="VoiceList" Height="190" Background="Transparent" BorderBrush="#334A7BDF" Foreground="#EAF2FF" SelectionChanged="OnVoicePicked"/>
+                        <ListBox x:Name="VoiceList" Height="140" Background="Transparent" BorderBrush="#334A7BDF" Foreground="#EAF2FF" SelectionChanged="OnVoicePicked"/>
                         <TextBlock Text="Konuşma tarzı" Style="{StaticResource Dim}" Margin="0,14,0,6"/>
                         <TextBox x:Name="StyleBox" Background="#0A1330" Foreground="#EAF2FF" BorderBrush="#334A7BDF" Padding="8,6" TextWrapping="Wrap" LostFocus="OnStyleChanged"/>
-                        <Button Content="Dinle" Style="{StaticResource Pill}" Height="36" Margin="0,14,0,0" HorizontalAlignment="Left" Click="OnPreview"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                            <Button Content="Dinle" Style="{StaticResource Pill}" Height="36" Click="OnPreview"/>
+                            <Button x:Name="UpdateBtn" Content="Güncellemeyi denetle" Style="{StaticResource Pill}" Height="36" Margin="10,0,0,0" Click="OnUpdate"/>
+                        </StackPanel>
+                        <TextBlock x:Name="UpdateText" Style="{StaticResource Dim}" Margin="0,10,0,0" TextWrapping="Wrap"/>
                     </StackPanel>
                 </Border>
             </Popup>

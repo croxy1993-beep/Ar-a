@@ -9,6 +9,7 @@ SetupIconFile=Assets\aria.ico
 Compression=lzma2
 SolidCompression=yes
 PrivilegesRequired=lowest
+CloseApplications=yes
 
 [Files]
 Source: "out\Aria.exe"; DestDir: "{app}"; Flags: ignoreversion
@@ -19,3 +20,4 @@ Name: "{autodesktop}\Aria"; Filename: "{app}\Aria.exe"
 
 [Run]
 Filename: "{app}\Aria.exe"; Description: "Aria'yı başlat"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\Aria.exe"; Flags: nowait skipifnotsilent
