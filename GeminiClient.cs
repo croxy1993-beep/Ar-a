@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Text.RegularExpressions;
 using System.Linq;
 using System.Net.Http;
 using System.Text;
@@ -72,6 +74,85 @@ public sealed class GeminiClient
         return names.FirstOrDefault(n => n.Contains("flash") && !n.Contains("lite") && !n.Contains("exp") && !n.Contains("preview"))
                ?? names.FirstOrDefault(n => n.Contains("flash"))
                ?? names.FirstOrDefault();
+    }
+
+    /// <summary>Anahtarın kullanabildiği ses (TTS) modelleri.</summary>
+    public async Task<List<string>> ListTtsModelsAsync()
+    {
+        using var res = await _http.SendAsync(Req(HttpMethod.Get, $"{Base}/models?pageSize=200"));
+        var json = await res.Content.ReadAsStringAsync();
+        if (!res.IsSuccessStatusCode) throw new InvalidOperationException($"Model listesi alınamadı ({(int)res.StatusCode}).");
+        using var doc = JsonDocument.Parse(json);
+        var names = new List<string>();
+        foreach (var m in doc.RootElement.GetProperty("models").EnumerateArray())
+        {
+            var n = (m.GetProperty("name").GetString() ?? "").Replace("models/", "");
+            if (n.Contains("tts")) names.Add(n);
+        }
+        return names.OrderByDescending(n => n).ToList();
+    }
+
+    public static string? PickTts(List<string> n) =>
+        n.FirstOrDefault(x => x.Contains("flash-tts") && !x.Contains("preview") && !x.Contains("lite"))
+        ?? n.FirstOrDefault(x => x.Contains("flash") && !x.Contains("preview"))
+        ?? n.FirstOrDefault();
+
+    /// <summary>Metni seçilen sesle okur ve çalınabilir WAV verisi döndürür.</summary>
+    public async Task<byte[]> SynthesizeAsync(string text, string model, string voice, string style)
+    {
+        // 1. yeni model biçimi (stil ayrı alanda), 2. eski model biçimi (stil cümlenin içinde)
+        var bodies = new[]
+        {
+            JsonSerializer.Serialize(new
+            {
+                contents = new[] { new { role = "user", parts = new[] { new { text = text, speech_metadata = new { style = style } } } } },
+                generationConfig = new { responseModalities = new[] { "AUDIO" }, speechConfig = new { voiceConfig = new { voice = voice } } }
+            }),
+            JsonSerializer.Serialize(new
+            {
+                contents = new[] { new { parts = new[] { new { text = $"Şu cümleyi {style} bir ses tonuyla söyle: {text}" } } } },
+                generationConfig = new { responseModalities = new[] { "AUDIO" }, speechConfig = new { voiceConfig = new { prebuiltVoiceConfig = new { voiceName = voice } } } }
+            })
+        };
+
+        string lastError = "";
+        foreach (var body in bodies)
+        {
+            using var req = Req(HttpMethod.Post, $"{Base}/models/{model}:generateContent");
+            req.Content = new StringContent(body, Encoding.UTF8, "application/json");
+            using var res = await _http.SendAsync(req);
+            var json = await res.Content.ReadAsStringAsync();
+            if (!res.IsSuccessStatusCode)
+            {
+                lastError = $"{(int)res.StatusCode} {(json.Length > 160 ? json[..160] : json)}";
+                continue;
+            }
+            using var doc = JsonDocument.Parse(json);
+            try
+            {
+                var inline = doc.RootElement.GetProperty("candidates")[0].GetProperty("content")
+                                .GetProperty("parts")[0].GetProperty("inlineData");
+                var data = Convert.FromBase64String(inline.GetProperty("data").GetString() ?? "");
+                if (data.Length > 4 && data[0] == 'R' && data[1] == 'I' && data[2] == 'F' && data[3] == 'F') return data;
+                var mime = inline.TryGetProperty("mimeType", out var mt) ? mt.GetString() ?? "" : "";
+                var rm = Regex.Match(mime, @"rate=(\d+)");
+                return PcmToWav(data, rm.Success ? int.Parse(rm.Groups[1].Value) : 24000);
+            }
+            catch { lastError = "Ses verisi okunamadı."; }
+        }
+        throw new InvalidOperationException(lastError);
+    }
+
+    static byte[] PcmToWav(byte[] pcm, int rate)
+    {
+        using var ms = new MemoryStream();
+        using var w = new BinaryWriter(ms);
+        w.Write(Encoding.ASCII.GetBytes("RIFF")); w.Write(36 + pcm.Length);
+        w.Write(Encoding.ASCII.GetBytes("WAVEfmt ")); w.Write(16);
+        w.Write((short)1); w.Write((short)1); w.Write(rate); w.Write(rate * 2);
+        w.Write((short)2); w.Write((short)16);
+        w.Write(Encoding.ASCII.GetBytes("data")); w.Write(pcm.Length); w.Write(pcm);
+        return ms.ToArray();
     }
 
     public async Task<string> AskAsync(IReadOnlyList<(string role, string text)> history)

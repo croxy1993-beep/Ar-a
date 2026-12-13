@@ -27,6 +27,34 @@ public static class ConfigStore
         File.WriteAllBytes(KeyFile, ProtectedData.Protect(Encoding.UTF8.GetBytes(key), null, DataProtectionScope.CurrentUser));
     }
 
+    static string SettingsFile => Path.Combine(Dir, "settings.txt");
+    public static string? Get(string key)
+    {
+        try
+        {
+            if (!File.Exists(SettingsFile)) return null;
+            foreach (var l in File.ReadAllLines(SettingsFile))
+            {
+                var i = l.IndexOf('=');
+                if (i > 0 && l[..i] == key) return l[(i + 1)..];
+            }
+        }
+        catch { }
+        return null;
+    }
+    public static void Set(string key, string value)
+    {
+        try
+        {
+            Directory.CreateDirectory(Dir);
+            var lines = File.Exists(SettingsFile) ? new System.Collections.Generic.List<string>(File.ReadAllLines(SettingsFile)) : new System.Collections.Generic.List<string>();
+            lines.RemoveAll(l => l.StartsWith(key + "="));
+            lines.Add(key + "=" + value.Replace("\r", " ").Replace("\n", " "));
+            File.WriteAllLines(SettingsFile, lines);
+        }
+        catch { }
+    }
+
     public static string? LoadModel() { try { return File.Exists(ModelFile) ? File.ReadAllText(ModelFile).Trim() : null; } catch { return null; } }
     public static void SaveModel(string m) { try { Directory.CreateDirectory(Dir); File.WriteAllText(ModelFile, m); } catch { } }
 }

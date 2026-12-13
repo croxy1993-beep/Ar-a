@@ -15,12 +15,24 @@ public partial class MainWindow : Window
     GeminiClient? _gemini;
     readonly List<(string role, string text)> _history = new();
     System.Windows.Forms.NotifyIcon? _tray;
-    bool _quit, _busy, _loadingModels;
+    bool _quit, _busy, _loadingModels, _loadingVoices;
+    string? _ttsModel;
+    bool _speak = true;
+    string _voice = "Kore";
+    const string DefaultStyle = "sakin, güven veren, kısa ve net konuşan bir asistan";
+    string _style = DefaultStyle;
+    static readonly string[] Voices =
+    {
+        "Kore", "Puck", "Zephyr", "Charon", "Fenrir", "Leda", "Orus", "Aoede", "Callirrhoe", "Autonoe",
+        "Enceladus", "Iapetus", "Umbriel", "Algieba", "Despina", "Erinome", "Algenib", "Rasalgethi", "Laomedeia", "Achernar",
+        "Alnilam", "Schedar", "Gacrux", "Pulcherrima", "Achird", "Zubenelgenubi", "Vindemiatrix", "Sadachbia", "Sadaltager", "Sulafat"
+    };
     const double BarWidth = 190;
 
     public MainWindow()
     {
         InitializeComponent();
+        InitVoiceUi();
         SetupTray();
         StartInfoTimers();
         Closing += OnClosing;
@@ -98,6 +110,7 @@ public partial class MainWindow : Window
             _gemini.Model = GeminiClient.PickDefault(names, ConfigStore.LoadModel());
             ModelList.SelectedItem = _gemini.Model;
             _loadingModels = false;
+            try { _ttsModel = GeminiClient.PickTts(await _gemini.ListTtsModelsAsync()); } catch { _ttsModel = null; }
             ModelLabel.Text = _gemini.Model ?? "Model yok";
             StatusText.Text = "Hazır";
             ReplyText.Text = _gemini.Model is null
@@ -157,11 +170,13 @@ public partial class MainWindow : Window
         _history.Add(("user", text));
         StatusText.Text = "Düşünüyor";
         Ribbon.State = AriaState.Thinking;
+        string? spoken = null;
         try
         {
             var reply = await _gemini.AskAsync(_history);
             _history.Add(("model", reply));
             ReplyText.Text = reply;
+            spoken = reply;
         }
         catch (Exception ex)
         {
@@ -173,6 +188,79 @@ public partial class MainWindow : Window
             Ribbon.State = AriaState.Idle;
             StatusText.Text = "Hazır";
             _busy = false;
+        }
+        if (spoken != null) await SpeakAsync(spoken);
+    }
+
+    // ---- Ses ----
+    void InitVoiceUi()
+    {
+        _voice = ConfigStore.Get("voice") ?? "Kore";
+        _style = ConfigStore.Get("style") ?? DefaultStyle;
+        _speak = ConfigStore.Get("speak") != "0";
+        _loadingVoices = true;
+        VoiceList.ItemsSource = Voices;
+        VoiceList.SelectedItem = _voice;
+        StyleBox.Text = _style;
+        SpeakCheck.IsChecked = _speak;
+        _loadingVoices = false;
+    }
+
+    void OnVoiceButton(object sender, RoutedEventArgs e) => VoicePopup.IsOpen = !VoicePopup.IsOpen;
+
+    void OnSpeakToggle(object sender, RoutedEventArgs e)
+    {
+        if (_loadingVoices) return;
+        _speak = SpeakCheck.IsChecked == true;
+        ConfigStore.Set("speak", _speak ? "1" : "0");
+    }
+
+    void OnVoicePicked(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (_loadingVoices || VoiceList.SelectedItem is not string v) return;
+        _voice = v;
+        ConfigStore.Set("voice", v);
+    }
+
+    void OnStyleChanged(object sender, RoutedEventArgs e)
+    {
+        var s = StyleBox.Text.Trim();
+        _style = s.Length == 0 ? DefaultStyle : s;
+        ConfigStore.Set("style", _style);
+    }
+
+    async void OnPreview(object sender, RoutedEventArgs e)
+    {
+        OnStyleChanged(sender, e);
+        await SpeakAsync($"Merhaba, ben Aria. Sesim böyle olacak. {_voice} sesiyle konuşuyorum.", force: true);
+    }
+
+    async Task SpeakAsync(string text, bool force = false)
+    {
+        if (_gemini is null || (!_speak && !force)) return;
+        if (_ttsModel is null) { StatusText.Text = "Ses modeli bulunamadı"; return; }
+        try
+        {
+            StatusText.Text = "Konuşuyor";
+            Ribbon.State = AriaState.Speaking;
+            var part = text.Length > 450 ? text[..450] : text;
+            var wav = await _gemini.SynthesizeAsync(part, _ttsModel, _voice, _style);
+            await Task.Run(() =>
+            {
+                using var ms = new MemoryStream(wav);
+                using var player = new System.Media.SoundPlayer(ms);
+                player.PlaySync();
+            });
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = "Ses üretilemedi";
+            ReplyText.Text += "\n(" + ex.Message + ")";
+        }
+        finally
+        {
+            Ribbon.State = AriaState.Idle;
+            if (StatusText.Text == "Konuşuyor") StatusText.Text = "Hazır";
         }
     }
 

@@ -82,6 +82,21 @@
             <TextBlock x:Name="StatusText" Text="Başlıyor" Margin="14,2,0,0" Style="{StaticResource Dim}" VerticalAlignment="Center"/>
         </StackPanel>
         <StackPanel Grid.ColumnSpan="3" Orientation="Horizontal" HorizontalAlignment="Right" WindowChrome.IsHitTestVisibleInChrome="True">
+            <Button x:Name="VoiceButton" Style="{StaticResource Ghost}" Click="OnVoiceButton">
+                <TextBlock Text="Ses" Margin="14,0" FontSize="12.5"/>
+            </Button>
+            <Popup x:Name="VoicePopup" PlacementTarget="{Binding ElementName=VoiceButton}" Placement="Bottom" StaysOpen="False" AllowsTransparency="True">
+                <Border Background="#0E1322" BorderBrush="#1F2842" BorderThickness="1" CornerRadius="10" Width="300" Margin="0,4,0,0" Padding="14">
+                    <StackPanel>
+                        <CheckBox x:Name="SpeakCheck" Content="Cevapları sesli oku" Foreground="#E8ECF4" Checked="OnSpeakToggle" Unchecked="OnSpeakToggle"/>
+                        <TextBlock Text="Ses" Style="{StaticResource Dim}" Margin="0,14,0,6"/>
+                        <ListBox x:Name="VoiceList" Height="190" Background="Transparent" BorderBrush="#1F2842" Foreground="#E8ECF4" SelectionChanged="OnVoicePicked"/>
+                        <TextBlock Text="Konuşma tarzı" Style="{StaticResource Dim}" Margin="0,14,0,6"/>
+                        <TextBox x:Name="StyleBox" Background="#0A0E1A" Foreground="#E8ECF4" BorderBrush="#1F2842" Padding="8,6" TextWrapping="Wrap" LostFocus="OnStyleChanged"/>
+                        <Button Content="Dinle" Style="{StaticResource Pill}" Height="36" Margin="0,14,0,0" HorizontalAlignment="Left" Click="OnPreview"/>
+                    </StackPanel>
+                </Border>
+            </Popup>
             <Button x:Name="ModelButton" Style="{StaticResource Ghost}" Click="OnModelButton">
                 <TextBlock x:Name="ModelLabel" Text="Model" Margin="14,0" FontSize="12.5"/>
             </Button>

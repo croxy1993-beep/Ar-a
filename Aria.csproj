@@ -8,7 +8,7 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <AssemblyName>Aria</AssemblyName>
     <RootNamespace>Aria</RootNamespace>
-    <Version>0.2.0</Version>
+    <Version>0.3.0</Version>
     <ApplicationIcon>Assets\aria.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
