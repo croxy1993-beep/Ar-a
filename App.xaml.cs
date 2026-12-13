@@ -29,9 +29,14 @@ public partial class App : Application
         AppDomain.CurrentDomain.UnhandledException += (_, ev) => Log(ev.ExceptionObject.ToString() ?? "bilinmeyen hata");
         try
         {
-            var w = new MainWindow();
-            w.Show();
-            w.Activate();
+            var splash = new SplashWindow();
+            splash.Finished += () =>
+            {
+                var w = new MainWindow();
+                w.Show();
+                w.Activate();
+            };
+            splash.Show();
         }
         catch (Exception ex)
         {

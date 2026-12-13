@@ -1,10 +1,11 @@
 [Setup]
 AppName=Aria
-AppVersion=0.1
+AppVersion=0.2
 DefaultDirName={autopf}\Aria
 DefaultGroupName=Aria
 OutputDir=installer
 OutputBaseFilename=Aria-Setup
+SetupIconFile=Assets\aria.ico
 Compression=lzma2
 SolidCompression=yes
 PrivilegesRequired=lowest
