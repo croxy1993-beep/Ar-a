@@ -6,7 +6,7 @@ namespace Aria;
 
 public partial class App : Application
 {
-    public static MainWindow? Main;
+    public static MainWindow? MainWin;
 
     static void Log(string text)
     {
@@ -34,14 +34,14 @@ public partial class App : Application
             // Windows ile başlayınca (--tray) pencere açılmadan sistem tepsisinde çalışır.
             if (Array.IndexOf(e.Args, "--tray") >= 0)
             {
-                Main = new MainWindow();
+                MainWin = new MainWindow();
                 return;
             }
             var splash = new SplashWindow();
             splash.Finished += () =>
             {
                 var w = new MainWindow();
-                Main = w;
+                MainWin = w;
                 w.Show();
                 w.Activate();
             };
