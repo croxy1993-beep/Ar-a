@@ -1,12 +1,43 @@
+using System;
+using System.IO;
 using System.Windows;
 
 namespace Aria;
 
 public partial class App : Application
 {
+    static void Log(string text)
+    {
+        try
+        {
+            var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Aria");
+            Directory.CreateDirectory(dir);
+            File.AppendAllText(Path.Combine(dir, "crash.log"), $"[{DateTime.Now}] {text}\n\n");
+        }
+        catch { }
+    }
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-        new MainWindow().Show();
+        DispatcherUnhandledException += (_, ev) =>
+        {
+            Log(ev.Exception.ToString());
+            MessageBox.Show(ev.Exception.Message, "Aria hata verdi");
+            ev.Handled = true;
+        };
+        AppDomain.CurrentDomain.UnhandledException += (_, ev) => Log(ev.ExceptionObject.ToString() ?? "bilinmeyen hata");
+        try
+        {
+            var w = new MainWindow();
+            w.Show();
+            w.Activate();
+        }
+        catch (Exception ex)
+        {
+            Log(ex.ToString());
+            MessageBox.Show(ex.Message, "Aria açılamadı");
+            Shutdown();
+        }
     }
 }
