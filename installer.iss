@@ -1,6 +1,6 @@
 [Setup]
 AppName=Aria
-AppVersion=0.3
+AppVersion=0.4
 DefaultDirName={autopf}\Aria
 DefaultGroupName=Aria
 OutputDir=installer

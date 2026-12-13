@@ -3,11 +3,12 @@ using System.Globalization;
 using System.Net.Http;
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using LibreHardwareMonitor.Hardware;
 using System.Threading.Tasks;
 
 namespace Aria;
 
-public sealed record WeatherInfo(string City, double Temp, double Feels, int Humidity, double Wind, string Desc);
+public sealed record WeatherInfo(string City, double Temp, double Feels, int Humidity, double Wind, string Desc, double Max, double Min, string Icon);
 
 public static class InfoService
 {
@@ -25,18 +26,29 @@ public static class InfoService
             var lat = r.GetProperty("latitude").GetDouble();
             var lon = r.GetProperty("longitude").GetDouble();
             var url = string.Format(CultureInfo.InvariantCulture,
-                "https://api.open-meteo.com/v1/forecast?latitude={0}&longitude={1}&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code",
+                "https://api.open-meteo.com/v1/forecast?latitude={0}&longitude={1}&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=auto",
                 lat, lon);
             using var w = JsonDocument.Parse(await Http.GetStringAsync(url));
             var c = w.RootElement.GetProperty("current");
+            var daily = w.RootElement.GetProperty("daily");
+            int code = c.GetProperty("weather_code").GetInt32();
             return new WeatherInfo(city, c.GetProperty("temperature_2m").GetDouble(),
                 c.GetProperty("apparent_temperature").GetDouble(),
                 (int)c.GetProperty("relative_humidity_2m").GetDouble(),
                 c.GetProperty("wind_speed_10m").GetDouble(),
-                Describe(c.GetProperty("weather_code").GetInt32()));
+                Describe(code),
+                daily.GetProperty("temperature_2m_max")[0].GetDouble(),
+                daily.GetProperty("temperature_2m_min")[0].GetDouble(),
+                IconFor(code));
         }
         catch { return null; }
     }
+
+    static string IconFor(int code) => code switch
+    {
+        0 => "☀️", 1 or 2 => "⛅", 3 => "☁️", 45 or 48 => "🌫️",
+        >= 51 and <= 67 => "🌧️", >= 71 and <= 77 => "❄️", >= 80 and <= 82 => "🌦️", >= 95 => "⛈️", _ => "☁️"
+    };
 
     static string Describe(int code) => code switch
     {
@@ -78,4 +90,45 @@ public static class SystemStats
         double gb = 1024.0 * 1024 * 1024;
         return ((int)m.Load, (m.TotalPhys - m.AvailPhys) / gb, m.TotalPhys / gb);
     }
+}
+
+
+/// <summary>CPU/GPU sıcaklığı (LibreHardwareMonitor). CPU için bazı bilgisayarlarda yönetici izni gerekir.</summary>
+public static class TempService
+{
+    static Computer? _pc;
+    static bool _failed;
+
+    public static (double? cpu, double? gpu) Read()
+    {
+        if (_failed) return (null, null);
+        try
+        {
+            if (_pc is null)
+            {
+                _pc = new Computer { IsCpuEnabled = true, IsGpuEnabled = true };
+                _pc.Open();
+            }
+            double? cpu = null, gpu = null;
+            foreach (var hw in _pc.Hardware)
+            {
+                bool isCpu = hw.HardwareType == HardwareType.Cpu;
+                bool isGpu = hw.HardwareType == HardwareType.GpuNvidia || hw.HardwareType == HardwareType.GpuAmd || hw.HardwareType == HardwareType.GpuIntel;
+                if (!isCpu && !isGpu) continue;
+                hw.Update();
+                foreach (var s in hw.Sensors)
+                {
+                    if (s.SensorType != SensorType.Temperature || s.Value is null) continue;
+                    double v = s.Value.Value;
+                    if (v <= 0) continue;
+                    if (isCpu) { if (cpu is null || s.Name.Contains("Package")) cpu = v; }
+                    else if (gpu is null || s.Name.Contains("Core")) gpu = v;
+                }
+            }
+            return (cpu, gpu);
+        }
+        catch { _failed = true; return (null, null); }
+    }
+
+    public static void Close() { try { _pc?.Close(); } catch { } }
 }

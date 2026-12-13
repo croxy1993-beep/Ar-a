@@ -1,10 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
+using System.Net.NetworkInformation;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Threading;
 
@@ -27,7 +30,6 @@ public partial class MainWindow : Window
         "Enceladus", "Iapetus", "Umbriel", "Algieba", "Despina", "Erinome", "Algenib", "Rasalgethi", "Laomedeia", "Achernar",
         "Alnilam", "Schedar", "Gacrux", "Pulcherrima", "Achird", "Zubenelgenubi", "Vindemiatrix", "Sadachbia", "Sadaltager", "Sulafat"
     };
-    const double BarWidth = 190;
 
     public MainWindow()
     {
@@ -39,25 +41,36 @@ public partial class MainWindow : Window
         Loaded += async (_, _) => await StartupAsync();
     }
 
-    // ---- Zaman, sistem, hava durumu ----
+    void SetState(AriaState s)
+    {
+        Glow.State = s;
+        Bars.State = s;
+    }
+
+    // ---- Saat, sistem, ağ, hava durumu ----
     void StartInfoTimers()
     {
         var tr = new CultureInfo("tr-TR");
-        var clock = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-        clock.Tick += (_, _) =>
+        int tick = 0;
+        var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        t.Tick += (_, _) =>
         {
+            tick++;
             var now = DateTime.Now;
             TimeText.Text = now.ToString("HH:mm", tr);
-            DateText.Text = now.ToString("dddd, d MMMM", tr);
+            DateText.Text = now.ToString("d MMMM yyyy, dddd", tr);
             var cpu = SystemStats.Cpu();
-            CpuText.Text = $"%{cpu:0}";
-            CpuBar.Width = BarWidth * cpu / 100;
-            var (p, used, total) = SystemStats.Ram();
-            RamText.Text = $"%{p}";
-            RamBar.Width = BarWidth * p / 100;
-            RamDetail.Text = $"{used:0.0} / {total:0.0} GB";
+            CpuGauge.Value = cpu;
+            CpuPct.Text = $"%{cpu:0}";
+            PerfText.Text = $"%{cpu:0}";
+            Spark.Add(cpu);
+            var (_, used, total) = SystemStats.Ram();
+            RamVal.Text = $"{used:0.0} GB / {total:0.0} GB";
+            if (tick % 10 == 1) UpdateDisk();
+            if (tick % 3 == 1) _ = UpdateTempsAsync();
+            if (tick % 5 == 1) _ = UpdatePingAsync();
         };
-        clock.Start();
+        t.Start();
 
         var weather = new DispatcherTimer { Interval = TimeSpan.FromMinutes(15) };
         weather.Tick += async (_, _) => await LoadWeatherAsync();
@@ -65,14 +78,64 @@ public partial class MainWindow : Window
         Loaded += async (_, _) => await LoadWeatherAsync();
     }
 
+    static string Fmt(long bytes)
+    {
+        double gb = bytes / 1073741824.0;
+        return gb >= 1000 ? $"{gb / 1024:0.#} TB" : $"{gb:0} GB";
+    }
+
+    void UpdateDisk()
+    {
+        try
+        {
+            var d = new DriveInfo(Path.GetPathRoot(Environment.SystemDirectory)!);
+            DiskVal.Text = $"{Fmt(d.TotalSize - d.AvailableFreeSpace)} / {Fmt(d.TotalSize)}";
+        }
+        catch { }
+    }
+
+    async Task UpdateTempsAsync()
+    {
+        var (c, g) = await Task.Run(() => TempService.Read());
+        CpuTemp.Text = c is null ? "—" : $"{c:0}°C";
+        GpuTemp.Text = g is null ? "—" : $"{g:0}°C";
+    }
+
+    async Task UpdatePingAsync()
+    {
+        try
+        {
+            using var p = new Ping();
+            var r = await p.SendPingAsync("1.1.1.1", 1500);
+            if (r.Status == IPStatus.Success)
+            {
+                NetText.Text = "Bağlı";
+                PingText.Text = $"Ping: {r.RoundtripTime} ms";
+                SetBars(r.RoundtripTime < 50 ? 4 : r.RoundtripTime < 100 ? 3 : r.RoundtripTime < 200 ? 2 : 1);
+                return;
+            }
+        }
+        catch { }
+        NetText.Text = "Bağlantı yok";
+        PingText.Text = "Ping: —";
+        SetBars(0);
+    }
+
+    void SetBars(int n)
+    {
+        var bars = new[] { Bar1, Bar2, Bar3, Bar4 };
+        for (int i = 0; i < 4; i++) bars[i].Opacity = i < n ? 1 : 0.2;
+    }
+
     async Task LoadWeatherAsync()
     {
         var w = await InfoService.GetWeatherAsync();
-        if (w is null) { CityText.Text = "Hava durumu alınamadı"; return; }
+        if (w is null) { CityText.Text = "Alınamadı"; return; }
         CityText.Text = w.City;
-        TempText.Text = $"{w.Temp:0}°";
+        TempText.Text = $"{w.Temp:0}°C";
         WeatherDesc.Text = w.Desc;
-        WeatherDetail.Text = $"Hissedilen {w.Feels:0}°\nNem %{w.Humidity}\nRüzgâr {w.Wind:0} km/s";
+        WeatherIcon.Text = w.Icon;
+        HiLo.Text = $"↑ {w.Max:0}°C    ↓ {w.Min:0}°C";
     }
 
     // ---- İlk açılış: Gemini kontrolü ----
@@ -86,7 +149,7 @@ public partial class MainWindow : Window
     async Task ConnectAsync(string key, bool fromSetup)
     {
         StatusText.Text = "Gemini kontrol ediliyor";
-        Ribbon.State = AriaState.Thinking;
+        SetState(AriaState.Thinking);
         var client = new GeminiClient(key);
         var (ok, message) = await client.CheckAsync();
         if (!ok) { ShowSetup(message); return; }
@@ -95,7 +158,7 @@ public partial class MainWindow : Window
         _gemini = client;
         SetupPanel.Visibility = Visibility.Collapsed;
         await LoadModelsAsync();
-        Ribbon.State = AriaState.Idle;
+        SetState(AriaState.Idle);
         Input.Focus();
     }
 
@@ -112,10 +175,10 @@ public partial class MainWindow : Window
             _loadingModels = false;
             try { _ttsModel = GeminiClient.PickTts(await _gemini.ListTtsModelsAsync()); } catch { _ttsModel = null; }
             ModelLabel.Text = _gemini.Model ?? "Model yok";
-            StatusText.Text = "Hazır";
+            StatusText.Text = "Sistem Çevrimiçi";
             ReplyText.Text = _gemini.Model is null
                 ? "Bu anahtarla kullanılabilir model bulunamadı."
-                : "Gemini bağlantısı çalışıyor. Bir şey yaz, Aria cevaplasın.";
+                : "Merhaba, ben Aria. Bir şey sor.";
         }
         catch (Exception ex)
         {
@@ -125,7 +188,11 @@ public partial class MainWindow : Window
         }
     }
 
-    void OnModelButton(object sender, RoutedEventArgs e) => ModelPopup.IsOpen = !ModelPopup.IsOpen;
+    void OnModelButton(object sender, RoutedEventArgs e)
+    {
+        ModelPopup.PlacementTarget = ModelBtn;
+        ModelPopup.IsOpen = !ModelPopup.IsOpen;
+    }
 
     void OnModelPicked(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
     {
@@ -138,7 +205,7 @@ public partial class MainWindow : Window
 
     void ShowSetup(string? error)
     {
-        Ribbon.State = AriaState.Idle;
+        SetState(AriaState.Idle);
         StatusText.Text = "Bağlantı gerekli";
         SetupStatus.Text = error ?? "";
         SetupPanel.Visibility = Visibility.Visible;
@@ -169,7 +236,7 @@ public partial class MainWindow : Window
         Input.Clear();
         _history.Add(("user", text));
         StatusText.Text = "Düşünüyor";
-        Ribbon.State = AriaState.Thinking;
+        SetState(AriaState.Thinking);
         string? spoken = null;
         try
         {
@@ -185,8 +252,8 @@ public partial class MainWindow : Window
         }
         finally
         {
-            Ribbon.State = AriaState.Idle;
-            StatusText.Text = "Hazır";
+            SetState(AriaState.Idle);
+            StatusText.Text = "Sistem Çevrimiçi";
             _busy = false;
         }
         if (spoken != null) await SpeakAsync(spoken);
@@ -206,7 +273,14 @@ public partial class MainWindow : Window
         _loadingVoices = false;
     }
 
-    void OnVoiceButton(object sender, RoutedEventArgs e) => VoicePopup.IsOpen = !VoicePopup.IsOpen;
+    void OpenVoicePopup(UIElement target, PlacementMode mode)
+    {
+        VoicePopup.PlacementTarget = target;
+        VoicePopup.Placement = mode;
+        VoicePopup.IsOpen = !VoicePopup.IsOpen;
+    }
+
+    void OnVoiceButton(object sender, RoutedEventArgs e) => OpenVoicePopup(VoiceBtn, PlacementMode.Top);
 
     void OnSpeakToggle(object sender, RoutedEventArgs e)
     {
@@ -242,7 +316,7 @@ public partial class MainWindow : Window
         try
         {
             StatusText.Text = "Konuşuyor";
-            Ribbon.State = AriaState.Speaking;
+            SetState(AriaState.Speaking);
             var part = text.Length > 450 ? text[..450] : text;
             var wav = await _gemini.SynthesizeAsync(part, _ttsModel, _voice, _style);
             await Task.Run(() =>
@@ -259,12 +333,40 @@ public partial class MainWindow : Window
         }
         finally
         {
-            Ribbon.State = AriaState.Idle;
-            if (StatusText.Text == "Konuşuyor") StatusText.Text = "Hazır";
+            SetState(AriaState.Idle);
+            if (StatusText.Text == "Konuşuyor") StatusText.Text = "Sistem Çevrimiçi";
         }
     }
 
-    // ---- Arka planda çalışma (sistem tepsisi) ----
+    // ---- Menü ve hızlı erişim ----
+    static void Open(string target)
+    {
+        try { Process.Start(new ProcessStartInfo(target) { UseShellExecute = true }); } catch { }
+    }
+
+    void OnNavHome(object sender, RoutedEventArgs e) { }
+    void OnNavAssistant(object sender, RoutedEventArgs e) => Input.Focus();
+    void OnNavSystem(object sender, RoutedEventArgs e) => Open("taskmgr");
+    void OnNavSettings(object sender, RoutedEventArgs e) => OpenVoicePopup((UIElement)sender, PlacementMode.Right);
+    void OnNavAbout(object sender, RoutedEventArgs e) => ReplyText.Text = "Aria · Gemini ile çalışan kişisel asistanın.";
+    void OnMic(object sender, RoutedEventArgs e) => ReplyText.Text = "Mikrofon ve \"Aria\" uyanma kelimesi bir sonraki sürümde gelecek.";
+
+    void OnQuickSearch(object sender, RoutedEventArgs e)
+    {
+        var q = Input.Text.Trim();
+        Open(q.Length == 0 ? "https://www.google.com" : "https://www.google.com/search?q=" + Uri.EscapeDataString(q));
+    }
+
+    void OnQuickFile(object sender, RoutedEventArgs e)
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog();
+        if (dlg.ShowDialog() == true) Open(dlg.FileName);
+    }
+
+    void OnQuickApps(object sender, RoutedEventArgs e) => Open("shell:AppsFolder");
+    void OnQuickSettings(object sender, RoutedEventArgs e) => Open("ms-settings:");
+
+    // ---- Pencere ve sistem tepsisi ----
     void SetupTray()
     {
         System.Drawing.Icon icon = System.Drawing.SystemIcons.Application;
@@ -286,6 +388,7 @@ public partial class MainWindow : Window
 
     void ShowFromTray() { Show(); WindowState = WindowState.Normal; Activate(); }
     void OnHide(object sender, RoutedEventArgs e) => Hide();
+    void OnMax(object sender, RoutedEventArgs e) => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
 
     void OnClosing(object? sender, CancelEventArgs e)
     {
@@ -297,6 +400,7 @@ public partial class MainWindow : Window
     void QuitApp()
     {
         _quit = true;
+        TempService.Close();
         _tray?.Dispose();
         Application.Current.Shutdown();
     }
