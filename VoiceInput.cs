@@ -8,7 +8,7 @@ using NAudio.Wave;
 namespace Aria;
 
 /// <summary>Arka planda sürekli "Aria" kelimesini bekler. Windows'un kendi konuşma tanıması, internet ve API kullanmaz.</summary>
-public sealed class WakeWordService : IDisposable
+public sealed class SapiWakeService : IWake
 {
     static readonly string[] WakeWords = { "aria", "arya", "hey aria", "hey arya", "hi aria" };
     // Başka sözleri "Aria" sanmasın diye tanıyıcıya şaşırtma kelimeler de veriyoruz.
@@ -21,7 +21,8 @@ public sealed class WakeWordService : IDisposable
 
     SpeechRecognitionEngine? _eng;
     bool _running;
-    public event Action? Wake;
+    public event Action<string>? Wake;
+    public event Action<string>? Heard;
     public string? Error { get; private set; }
 
     public bool Init()
@@ -41,7 +42,8 @@ public sealed class WakeWordService : IDisposable
             _eng.SpeechRecognized += (_, e) =>
             {
                 var t = e.Result.Text.Trim().ToLowerInvariant();
-                if (WakeWords.Contains(t) && e.Result.Confidence >= 0.70f) Wake?.Invoke();
+                Heard?.Invoke(t);
+                if (WakeWords.Contains(t) && e.Result.Confidence >= 0.70f) Wake?.Invoke("");
             };
             return true;
         }
@@ -84,7 +86,7 @@ public sealed class WakeWordService : IDisposable
 /// <summary>Mikrofondan bir cümle kaydeder; konuşma bitince (sessizlikte) durur.</summary>
 public static class MicRecorder
 {
-    public static async Task<byte[]?> RecordAsync(int maxSeconds = 12)
+    public static async Task<byte[]?> RecordAsync(int maxSeconds = 12, int noSpeechMs = 5000)
     {
         var done = new TaskCompletionSource<bool>();
         var pcm = new MemoryStream();
@@ -106,7 +108,7 @@ public static class MicRecorder
             if (rms > thr) { speech = true; silentMs = 0; }
             else if (speech) silentMs += 50;
             if (speech && silentMs >= 1200) done.TrySetResult(true);
-            else if (!speech && totalMs >= 5000) done.TrySetResult(false);
+            else if (!speech && totalMs >= noSpeechMs) done.TrySetResult(false);
             else if (totalMs >= maxSeconds * 1000) done.TrySetResult(speech);
         };
         wi.RecordingStopped += (_, _) => done.TrySetResult(speech);

@@ -203,6 +203,131 @@ public sealed class GeminiClient
         catch { return ("", text); }
     }
 
+    /// <summary>Ana model hata verirse (kota, geçici hata) sırayla bunları dener.</summary>
+    public List<string> Fallbacks { get; set; } = new();
+
+    async Task<JsonElement> GenerateAsync(object body)
+    {
+        var models = new List<string>();
+        if (Model != null) models.Add(Model);
+        models.AddRange(Fallbacks.Where(f => f != Model));
+        if (models.Count == 0) throw new InvalidOperationException("Kullanılabilir model bulunamadı.");
+        var payload = JsonSerializer.Serialize(body);
+        string last = "";
+        foreach (var m in models)
+        {
+            using var req = Req(HttpMethod.Post, $"{Base}/models/{m}:generateContent");
+            req.Content = new StringContent(payload, Encoding.UTF8, "application/json");
+            using var res = await _http.SendAsync(req);
+            var json = await res.Content.ReadAsStringAsync();
+            if (res.IsSuccessStatusCode)
+            {
+                using var doc = JsonDocument.Parse(json);
+                return doc.RootElement.Clone();
+            }
+            int c = (int)res.StatusCode;
+            last = $"Gemini hata döndürdü ({c}, {m}). {(json.Length > 200 ? json[..200] : json)}";
+            if (c is 404 or 429 or 500 or 502 or 503 or 504) continue;
+            break;
+        }
+        throw new InvalidOperationException(last);
+    }
+
+    static string TextOf(JsonElement root)
+    {
+        try
+        {
+            var sb = new StringBuilder();
+            foreach (var p in root.GetProperty("candidates")[0].GetProperty("content").GetProperty("parts").EnumerateArray())
+                if (p.TryGetProperty("text", out var t) && !(p.TryGetProperty("thought", out var th) && th.ValueKind == JsonValueKind.True))
+                    sb.Append(t.GetString());
+            return sb.ToString();
+        }
+        catch { return ""; }
+    }
+
+    /// <summary>Araçsız tek seferlik istek: ekran, ses ya da internet destekli.</summary>
+    public async Task<string> SimpleAsync(string prompt, byte[]? image = null, byte[]? audio = null, bool grounded = false)
+    {
+        var parts = new List<object>();
+        if (image != null) parts.Add(new { inline_data = new { mime_type = "image/jpeg", data = Convert.ToBase64String(image) } });
+        if (audio != null) parts.Add(new { inline_data = new { mime_type = "audio/wav", data = Convert.ToBase64String(audio) } });
+        parts.Add(new { text = prompt });
+        var body = new Dictionary<string, object>
+        {
+            ["system_instruction"] = new { parts = new[] { new { text = "Sen Aria'sın. Türkçe, kısa ve net cevap ver. Cevap sesli okunacak, madde işareti ve emoji kullanma." } } },
+            ["contents"] = new[] { new { role = "user", parts } }
+        };
+        if (grounded) body["tools"] = new object[] { new { google_search = new { } } };
+        var text = TextOf(await GenerateAsync(body));
+        return text.Length == 0 ? "Cevap alamadım." : text.Trim();
+    }
+
+    /// <summary>
+    /// Araç kullanabilen asistan döngüsü. Model bir araç isterse çalıştırır, sonucu geri verir, nihai cevaba kadar tekrarlar.
+    /// Sesli istekte (audio varsa) cevabın ilk satırı "DUYDUM: ..." olur.
+    /// </summary>
+    public async Task<(string said, string reply)> AgentAsync(
+        IReadOnlyList<(string role, string text)> history, string userText, byte[]? audio,
+        string systemPrompt, Func<string, JsonElement, Task<string>> callTool)
+    {
+        var contents = new List<object>();
+        foreach (var h in history) contents.Add(new { role = h.role, parts = new[] { new { text = h.text } } });
+
+        var userParts = new List<object>();
+        if (audio != null)
+        {
+            userParts.Add(new { inline_data = new { mime_type = "audio/wav", data = Convert.ToBase64String(audio) } });
+            userParts.Add(new { text = "Bu ses kaydı kullanıcının sesli isteği. Cevabının İLK satırına sadece şunu yaz: DUYDUM: <kullanıcının dediği>. Sonraki satırlardan itibaren isteği yerine getir ve cevap ver. Ses boşsa ya da anlaşılmıyorsa sadece 'DUYDUM:' yaz." });
+        }
+        else userParts.Add(new { text = userText });
+        contents.Add(new { role = "user", parts = userParts });
+
+        for (int step = 0; step < 6; step++)
+        {
+            var body = new Dictionary<string, object>
+            {
+                ["system_instruction"] = new { parts = new[] { new { text = systemPrompt } } },
+                ["contents"] = contents,
+                ["tools"] = new object[] { new { function_declarations = ToolDefs.All } }
+            };
+            var root = await GenerateAsync(body);
+
+            JsonElement content;
+            try { content = root.GetProperty("candidates")[0].GetProperty("content"); }
+            catch { return ("", "Gemini bu istek için cevap üretmedi."); }
+
+            var calls = new List<(string name, JsonElement args)>();
+            if (content.TryGetProperty("parts", out var parts))
+                foreach (var p in parts.EnumerateArray())
+                    if (p.TryGetProperty("functionCall", out var fc))
+                        calls.Add((fc.GetProperty("name").GetString() ?? "", fc.TryGetProperty("args", out var ar) ? ar : default));
+
+            if (calls.Count == 0)
+            {
+                var text = TextOf(root).Trim();
+                string said = "";
+                if (text.StartsWith("DUYDUM:", StringComparison.OrdinalIgnoreCase))
+                {
+                    int nl = text.IndexOf('\n');
+                    said = (nl < 0 ? text[7..] : text[7..nl]).Trim();
+                    text = nl < 0 ? "" : text[(nl + 1)..].Trim();
+                }
+                return (said, text);
+            }
+
+            contents.Add(content); // modelin kendi turu olduğu gibi geri gider (düşünce imzaları dahil)
+            var responses = new List<object>();
+            foreach (var (name, args) in calls)
+            {
+                var result = await callTool(name, args);
+                responses.Add(new { functionResponse = new { name, response = new { result } } });
+            }
+            contents.Add(new { role = "user", parts = responses });
+        }
+        return ("", "Bu işi tamamlayamadım, çok fazla adım gerekti.");
+    }
+
     public async Task<string> AskAsync(IReadOnlyList<(string role, string text)> history)
     {
         var model = Model ?? throw new InvalidOperationException("Kullanılabilir model bulunamadı. Üstten model seç.");

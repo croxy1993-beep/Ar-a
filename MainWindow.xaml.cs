@@ -20,7 +20,7 @@ public partial class MainWindow : Window
     readonly List<(string role, string text)> _history = new();
     System.Windows.Forms.NotifyIcon? _tray;
     bool _quit, _busy, _loadingModels, _loadingVoices;
-    WakeWordService? _wake;
+    IWake? _wake;
     bool _wakeOn = true;
     UpdateInfo? _update;
     string? _ttsModel;
@@ -39,6 +39,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         InitVoiceUi();
+        InitAgent();
         SetupTray();
         StartInfoTimers();
         Closing += OnClosing;
@@ -60,6 +61,9 @@ public partial class MainWindow : Window
         t.Tick += (_, _) =>
         {
             tick++;
+            Perf.Hidden = !IsVisible;
+            TickAgent(tick);
+            if (!IsVisible || _gameMode) return;
             var now = DateTime.Now;
             TimeText.Text = now.ToString("HH:mm", tr);
             DateText.Text = now.ToString("d MMMM yyyy, dddd", tr);
@@ -164,7 +168,7 @@ public partial class MainWindow : Window
         await LoadModelsAsync();
         SetState(AriaState.Idle);
         Input.Focus();
-        StartWake();
+        _ = StartWakeAsync();
         _ = CheckUpdateAsync(manual: false);
     }
 
@@ -178,6 +182,7 @@ public partial class MainWindow : Window
             ModelList.ItemsSource = names;
             _gemini.Model = GeminiClient.PickDefault(names, ConfigStore.LoadModel());
             ModelList.SelectedItem = _gemini.Model;
+            _gemini.Fallbacks = names.Where(n => n != _gemini.Model && n.Contains("flash")).Take(3).ToList();
             _loadingModels = false;
             try { _ttsModel = GeminiClient.PickTts(await _gemini.ListTtsModelsAsync()); } catch { _ttsModel = null; }
             ModelLabel.Text = _gemini.Model ?? "Model yok";
@@ -236,24 +241,29 @@ public partial class MainWindow : Window
 
     async void OnSend(object sender, RoutedEventArgs e)
     {
-        var text = Input.Text.Trim();
-        if (text.Length == 0 || _busy || _gemini is null) return;
-        _busy = true;
+        var typed = Input.Text.Trim();
+        if (typed.Length == 0) return;
         Input.Clear();
-        _history.Add(("user", text));
+        await AskTextAsync(typed, false);
+    }
+
+    async Task AskTextAsync(string text, bool forceSpeak)
+    {
+        if (_busy || _gemini is null) return;
+        _busy = true;
         StatusText.Text = "Düşünüyor";
         SetState(AriaState.Thinking);
         string? spoken = null;
         try
         {
-            var reply = await _gemini.AskAsync(_history);
-            _history.Add(("model", reply));
+            var (_, reply) = await RunAgentAsync(text, null);
+            RecordTurn(text, reply);
             ReplyText.Text = reply;
             spoken = reply;
+            if (!IsVisible) _tray?.ShowBalloonTip(4000, "Aria", reply.Length > 200 ? reply[..200] : reply, System.Windows.Forms.ToolTipIcon.None);
         }
         catch (Exception ex)
         {
-            _history.RemoveAt(_history.Count - 1);
             ReplyText.Text = ex.Message;
         }
         finally
@@ -262,7 +272,7 @@ public partial class MainWindow : Window
             StatusText.Text = "Sistem Çevrimiçi";
             _busy = false;
         }
-        if (spoken != null) await SpeakAsync(spoken);
+        if (spoken != null) await SpeakAsync(spoken, forceSpeak);
     }
 
     // ---- Ses ----
@@ -284,9 +294,9 @@ public partial class MainWindow : Window
 
     void OpenVoicePopup(UIElement target, PlacementMode mode)
     {
-        VoicePopup.PlacementTarget = target;
-        VoicePopup.Placement = mode;
-        VoicePopup.IsOpen = !VoicePopup.IsOpen;
+        if (SettingsPanel.Visibility == Visibility.Visible) { SettingsPanel.Visibility = Visibility.Collapsed; return; }
+        RefreshSettings();
+        SettingsPanel.Visibility = Visibility.Visible;
     }
 
     void OnVoiceButton(object sender, RoutedEventArgs e) => OpenVoicePopup(VoiceBtn, PlacementMode.Top);
@@ -318,7 +328,7 @@ public partial class MainWindow : Window
         await SpeakAsync($"Merhaba, ben Aria. Sesim böyle olacak. {_voice} sesiyle konuşuyorum.", force: true);
     }
 
-    async Task SpeakAsync(string text, bool force = false)
+    async Task SpeakAsync(string text, bool force = false, int maxChars = 1500)
     {
         if (_gemini is null || (!_speak && !force)) return;
         if (_ttsModel is null) { StatusText.Text = "Ses modeli bulunamadı"; return; }
@@ -327,14 +337,7 @@ public partial class MainWindow : Window
         {
             StatusText.Text = "Konuşuyor";
             SetState(AriaState.Speaking);
-            var part = text.Length > 450 ? text[..450] : text;
-            var wav = await _gemini.SynthesizeAsync(part, _ttsModel, _voice, _style);
-            await Task.Run(() =>
-            {
-                using var ms = new MemoryStream(wav);
-                using var player = new System.Media.SoundPlayer(ms);
-                player.PlaySync();
-            });
+            await SpeakChunksAsync(text, maxChars);
         }
         catch (Exception ex)
         {
@@ -350,21 +353,55 @@ public partial class MainWindow : Window
     }
 
     // ---- Mikrofon, "Aria" uyanma kelimesi ----
-    void StartWake()
+    DispatcherTimer? _heardTimer;
+
+    void ShowHeard(string t)
+    {
+        HeardText.Text = "Duydum: " + t;
+        _heardTimer ??= new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
+        _heardTimer.Stop();
+        _heardTimer.Tick -= ClearHeard;
+        _heardTimer.Tick += ClearHeard;
+        _heardTimer.Start();
+    }
+
+    void ClearHeard(object? s, EventArgs e) { HeardText.Text = ""; _heardTimer?.Stop(); }
+
+    async Task StartWakeAsync()
     {
         if (!_wakeOn) return;
         if (_wake is null)
         {
-            var w = new WakeWordService();
-            if (!w.Init())
+            IWake? w = null;
+            string? err1 = null;
+            var v = new VoskWakeService();
+            if (await v.InitAsync(msg => Dispatcher.Invoke(() => StatusText.Text = msg))) w = v;
+            else
             {
-                ReplyText.Text = "Arka planda dinleme açılamadı: " + w.Error + " Mikrofon düğmesi yine çalışır.";
+                err1 = v.Error;
+                var sp = new SapiWakeService();
+                if (sp.Init()) w = sp;
+                else err1 += " / " + sp.Error;
+            }
+            StatusText.Text = "Sistem Çevrimiçi";
+            if (w is null)
+            {
+                ReplyText.Text = "Arka planda dinleme açılamadı: " + err1 + " Mikrofon düğmesi yine çalışır.";
                 return;
             }
-            w.Wake += () => Dispatcher.InvokeAsync(async () => await VoiceTurnAsync());
+            w.Wake += cmd => Dispatcher.InvokeAsync(async () => await OnWakeAsync(cmd));
+            w.Heard += t => Dispatcher.InvokeAsync(() => ShowHeard(t));
             _wake = w;
         }
         _wake.Resume();
+    }
+
+    async Task OnWakeAsync(string cmd)
+    {
+        if (_busy) return;
+        cmd = cmd.Trim();
+        if (cmd.Length >= 3) await AskTextAsync(cmd, true);
+        else if (await VoiceTurnAsync()) await FollowUpsAsync();
     }
 
     void OnWakeToggle(object sender, RoutedEventArgs e)
@@ -372,7 +409,7 @@ public partial class MainWindow : Window
         if (_loadingVoices) return;
         _wakeOn = WakeCheck.IsChecked == true;
         ConfigStore.Set("wake", _wakeOn ? "1" : "0");
-        if (_wakeOn) StartWake(); else _wake?.Pause();
+        if (_wakeOn) _ = StartWakeAsync(); else _wake?.Pause();
     }
 
     void OnStartupToggle(object sender, RoutedEventArgs e)
@@ -390,29 +427,29 @@ public partial class MainWindow : Window
     }
 
     /// <summary>"Aria" denince ya da mikrofon düğmesine basınca: dinle, Gemini'ye gönder, cevabı seslendir.</summary>
-    async Task VoiceTurnAsync()
+    async Task<bool> VoiceTurnAsync(bool followUp = false)
     {
-        if (_busy || _gemini is null) return;
+        if (_busy || _gemini is null) return false;
         _busy = true;
+        bool got = false;
         try
         {
             _wake?.Pause();
             StatusText.Text = "Dinliyorum";
             SetState(AriaState.Listening);
-            System.Media.SystemSounds.Asterisk.Play();
-            await Task.Delay(450);
-            var wav = await MicRecorder.RecordAsync();
-            if (wav is null) return;
+            if (!followUp) { System.Media.SystemSounds.Asterisk.Play(); await Task.Delay(450); }
+            var wav = await MicRecorder.RecordAsync(12, followUp ? 4000 : 5000);
+            if (wav is null) return false;
 
             StatusText.Text = "Düşünüyor";
             SetState(AriaState.Thinking);
-            var (said, reply) = await _gemini.AskAudioAsync(_history, wav);
-            if (string.IsNullOrWhiteSpace(reply)) return;
-            _history.Add(("user", string.IsNullOrWhiteSpace(said) ? "(sesli istek)" : said));
-            _history.Add(("model", reply));
+            var (said, reply) = await RunAgentAsync("", wav);
+            if (string.IsNullOrWhiteSpace(reply)) return false;
+            RecordTurn(string.IsNullOrWhiteSpace(said) ? "(sesli istek)" : said, reply);
             ReplyText.Text = reply;
             if (!IsVisible) _tray?.ShowBalloonTip(4000, "Aria", reply.Length > 200 ? reply[..200] : reply, System.Windows.Forms.ToolTipIcon.None);
             await SpeakAsync(reply, force: true);
+            got = true;
         }
         catch (Exception ex)
         {
@@ -425,6 +462,7 @@ public partial class MainWindow : Window
             _busy = false;
             if (_wakeOn) _wake?.Resume();
         }
+        return got;
     }
 
     // ---- Güncelleme ----
@@ -470,7 +508,7 @@ public partial class MainWindow : Window
     void OnNavSystem(object sender, RoutedEventArgs e) => Open("taskmgr");
     void OnNavSettings(object sender, RoutedEventArgs e) => OpenVoicePopup((UIElement)sender, PlacementMode.Right);
     void OnNavAbout(object sender, RoutedEventArgs e) => ReplyText.Text = "Aria · Gemini ile çalışan kişisel asistanın.";
-    async void OnMic(object sender, RoutedEventArgs e) => await VoiceTurnAsync();
+    async void OnMic(object sender, RoutedEventArgs e) { if (await VoiceTurnAsync()) await FollowUpsAsync(); }
 
     void OnQuickSearch(object sender, RoutedEventArgs e)
     {
@@ -521,6 +559,7 @@ public partial class MainWindow : Window
     void QuitApp()
     {
         _quit = true;
+        UnregisterHotkeys();
         _wake?.Dispose();
         TempService.Close();
         _tray?.Dispose();

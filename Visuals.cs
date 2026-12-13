@@ -6,6 +6,12 @@ using System.Windows.Media;
 
 namespace Aria;
 
+public static class Perf
+{
+    public static bool Low;
+    public static bool Hidden;
+}
+
 static class Neon
 {
     public static readonly Color Blue = Color.FromRgb(0x3D, 0x8B, 0xFF);
@@ -107,7 +113,13 @@ public sealed class MiniBars : FrameworkElement
         Unloaded += (_, _) => CompositionTarget.Rendering -= OnFrame;
     }
 
-    void OnFrame(object? s, EventArgs e) => InvalidateVisual();
+    int _f;
+    void OnFrame(object? s, EventArgs e)
+    {
+        if (Perf.Hidden) return;
+        if (Perf.Low && (_f++ & 3) != 0) return;
+        InvalidateVisual();
+    }
 
     protected override void OnRender(DrawingContext dc)
     {
@@ -142,7 +154,13 @@ public sealed class CoreGlow : FrameworkElement
         Unloaded += (_, _) => CompositionTarget.Rendering -= OnFrame;
     }
 
-    void OnFrame(object? s, EventArgs e) => InvalidateVisual();
+    int _f;
+    void OnFrame(object? s, EventArgs e)
+    {
+        if (Perf.Hidden) return;
+        if (Perf.Low && (_f++ & 3) != 0) return;
+        InvalidateVisual();
+    }
 
     protected override void OnRender(DrawingContext dc)
     {
