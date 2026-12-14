@@ -10,6 +10,7 @@ public static class Perf
 {
     public static bool Low;
     public static bool Hidden;
+    public static bool Anim = true;
 }
 
 static class Neon
@@ -118,6 +119,7 @@ public sealed class MiniBars : FrameworkElement
     {
         if (Perf.Hidden) return;
         if (Perf.Low && (_f++ & 3) != 0) return;
+        if (!Perf.Anim && (_f++ & 7) != 0) return;
         InvalidateVisual();
     }
 
@@ -159,6 +161,7 @@ public sealed class CoreGlow : FrameworkElement
     {
         if (Perf.Hidden) return;
         if (Perf.Low && (_f++ & 3) != 0) return;
+        if (!Perf.Anim && (_f++ & 7) != 0) return;
         InvalidateVisual();
     }
 
@@ -182,5 +185,124 @@ public sealed class CoreGlow : FrameworkElement
         dc.DrawEllipse(glow, null, c, R, R);
         double core = 2.0 + 1.6 * _k;
         dc.DrawEllipse(new SolidColorBrush(Color.FromArgb((byte)(130 + 125 * _k), 255, 255, 255)), null, c, core, core);
+    }
+}
+
+
+/// <summary>Mavi RGB'li bilgisayar kasası. Fanlar işlemci yüküne göre hızlanır.</summary>
+public sealed class PcCaseVisual : FrameworkElement
+{
+    public double Load { get; set; }
+    readonly Stopwatch _sw = Stopwatch.StartNew();
+    double _angle, _last, _speed = 1.2;
+    int _fc;
+
+    static readonly Color Blue = Color.FromRgb(0x3D, 0x8B, 0xFF);
+    static readonly Color Cyan = Color.FromRgb(0x5F, 0xD4, 0xFF);
+    static readonly Color Violet = Color.FromRgb(0x8E, 0x7C, 0xFF);
+
+    public PcCaseVisual()
+    {
+        Loaded += (_, _) => CompositionTarget.Rendering += OnFrame;
+        Unloaded += (_, _) => CompositionTarget.Rendering -= OnFrame;
+    }
+
+    void OnFrame(object? s, EventArgs e)
+    {
+        if (!IsVisible || Perf.Hidden) return;
+        if (Perf.Low && (_fc++ & 3) != 0) return;
+        if (!Perf.Anim && (_fc++ & 7) != 0) return;
+        InvalidateVisual();
+    }
+
+    static Color Lerp(Color a, Color b, double t)
+        => Color.FromRgb((byte)(a.R + (b.R - a.R) * t), (byte)(a.G + (b.G - a.G) * t), (byte)(a.B + (b.B - a.B) * t));
+
+    static Point Pt(double cx, double cy, double r, double a) => new(cx + r * Math.Cos(a), cy + r * Math.Sin(a));
+
+    static void Fan(DrawingContext dc, double cx, double cy, double r, double ang, double t, int idx)
+    {
+        var c = Lerp(Blue, idx % 2 == 0 ? Cyan : Violet, 0.5 + 0.5 * Math.Sin(t * 1.3 + idx * 0.9));
+        var glow = new RadialGradientBrush();
+        glow.GradientStops.Add(new GradientStop(Color.FromArgb(80, c.R, c.G, c.B), 0.55));
+        glow.GradientStops.Add(new GradientStop(Color.FromArgb(0, c.R, c.G, c.B), 1));
+        dc.DrawEllipse(glow, null, new Point(cx, cy), r * 1.55, r * 1.55);
+        dc.DrawEllipse(new SolidColorBrush(Color.FromArgb(120, 4, 10, 28)), new Pen(new SolidColorBrush(c), 2.2), new Point(cx, cy), r, r);
+        dc.DrawEllipse(null, new Pen(new SolidColorBrush(Color.FromArgb(70, c.R, c.G, c.B)), 1), new Point(cx, cy), r * 0.62, r * 0.62);
+        var blade = new SolidColorBrush(Color.FromArgb(165, c.R, c.G, c.B));
+        for (int i = 0; i < 7; i++)
+        {
+            double a = ang + i * 2 * Math.PI / 7;
+            var g = new StreamGeometry();
+            using (var ctx = g.Open())
+            {
+                ctx.BeginFigure(Pt(cx, cy, r * 0.18, a), true, true);
+                ctx.LineTo(Pt(cx, cy, r * 0.9, a + 0.62), true, false);
+                ctx.LineTo(Pt(cx, cy, r * 0.9, a + 0.2), true, false);
+            }
+            dc.DrawGeometry(blade, null, g);
+        }
+        dc.DrawEllipse(new SolidColorBrush(Color.FromRgb(5, 10, 26)), new Pen(new SolidColorBrush(c), 1.4), new Point(cx, cy), r * 0.2, r * 0.2);
+    }
+
+    protected override void OnRender(DrawingContext dc)
+    {
+        const double W = 300, H = 400;
+        double sc = Math.Min(ActualWidth / W, ActualHeight / H);
+        if (sc <= 0.05) return;
+        dc.PushTransform(new TranslateTransform((ActualWidth - W * sc) / 2, (ActualHeight - H * sc) / 2));
+        dc.PushTransform(new ScaleTransform(sc, sc));
+
+        double t = _sw.Elapsed.TotalSeconds;
+        double dt = Math.Min(0.1, t - _last);
+        _last = t;
+        _speed += ((1.2 + 7 * Load) - _speed) * 0.05;
+        _angle += dt * _speed;
+        double pulse = 0.5 + 0.5 * Math.Sin(t * 1.6);
+        var edge = Lerp(Blue, Cyan, pulse);
+
+        var body = new Rect(20, 10, 260, 380);
+        dc.DrawRoundedRectangle(new SolidColorBrush(Color.FromRgb(6, 12, 30)), null, body, 16, 16);
+        for (int i = 3; i >= 1; i--)
+            dc.DrawRoundedRectangle(null, new Pen(new SolidColorBrush(Color.FromArgb((byte)(22 * i), edge.R, edge.G, edge.B)), 3 + i * 4), body, 16, 16);
+        dc.DrawRoundedRectangle(null, new Pen(new SolidColorBrush(edge), 2), body, 16, 16);
+
+        var glass = new Rect(34, 24, 232, 296);
+        dc.DrawRoundedRectangle(new LinearGradientBrush(Color.FromArgb(210, 8, 24, 64), Color.FromArgb(210, 3, 8, 24), 90),
+            new Pen(new SolidColorBrush(Color.FromArgb(90, 100, 160, 255)), 1), glass, 10, 10);
+        var refl = new StreamGeometry();
+        using (var c = refl.Open())
+        {
+            c.BeginFigure(new Point(60, 24), true, true);
+            c.LineTo(new Point(125, 24), true, false);
+            c.LineTo(new Point(60, 320), true, false);
+        }
+        dc.DrawGeometry(new SolidColorBrush(Color.FromArgb(14, 255, 255, 255)), null, refl);
+
+        Fan(dc, 84, 72, 34, _angle, t, 0);
+        Fan(dc, 84, 158, 34, _angle, t, 1);
+        Fan(dc, 84, 244, 34, _angle, t, 2);
+        Fan(dc, 188, 96, 30, -_angle * 1.1, t, 3);
+
+        var gpu = new Rect(128, 186, 132, 54);
+        dc.DrawRoundedRectangle(new SolidColorBrush(Color.FromRgb(10, 22, 56)), new Pen(new SolidColorBrush(Color.FromArgb(200, edge.R, edge.G, edge.B)), 1.4), gpu, 8, 8);
+        Fan(dc, 162, 214, 18, _angle * 1.3, t, 4);
+        Fan(dc, 226, 214, 18, -_angle * 1.3, t, 5);
+        dc.DrawRoundedRectangle(new SolidColorBrush(Color.FromArgb((byte)(120 + 110 * pulse), Cyan.R, Cyan.G, Cyan.B)), null, new Rect(132, 189, 124, 2.5), 1, 1);
+
+        for (int i = 0; i < 4; i++)
+        {
+            var ram = new LinearGradientBrush(Color.FromArgb(230, Cyan.R, Cyan.G, Cyan.B), Color.FromArgb(120, Blue.R, Blue.G, Blue.B), 90);
+            dc.DrawRoundedRectangle(ram, null, new Rect(228 + i * 9, 34, 5, 52), 1.5, 1.5);
+        }
+
+        var psu = new Rect(34, 326, 232, 50);
+        dc.DrawRoundedRectangle(new SolidColorBrush(Color.FromRgb(4, 8, 22)), new Pen(new SolidColorBrush(Color.FromArgb(80, 100, 160, 255)), 1), psu, 8, 8);
+        var vent = new Pen(new SolidColorBrush(Color.FromArgb(90, 61, 139, 255)), 1.4);
+        for (int i = 0; i < 12; i++) dc.DrawLine(vent, new Point(50 + i * 17, 336), new Point(50 + i * 17, 366));
+        dc.DrawRoundedRectangle(new SolidColorBrush(Color.FromArgb((byte)(110 + 120 * pulse), edge.R, edge.G, edge.B)), null, new Rect(40, 379, 220, 3), 1.5, 1.5);
+
+        dc.Pop();
+        dc.Pop();
     }
 }

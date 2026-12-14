@@ -34,6 +34,8 @@ public partial class MainWindow
         _continuous = Prefs.GetBool("continuous", true);
         _autoGame = Prefs.GetBool("autogame", true);
         _clipWatch = Prefs.GetBool("clipwatch", true);
+        Perf.Anim = Prefs.GetBool("anim", true);
+        Topmost = Prefs.GetBool("topmost", false);
         foreach (var c in Stores.Chat.All().TakeLast(20)) _history.Add((c.Role == "user" ? "user" : "model", c.Text));
 
         _toolHost.Gemini = () => _gemini;
@@ -72,6 +74,7 @@ public partial class MainWindow
         if (_history.Count > 60) _history.RemoveRange(0, _history.Count - 60);
         Stores.Chat.Add(new ChatItem { Time = DateTime.Now, Role = "user", Text = user }, 1000);
         Stores.Chat.Add(new ChatItem { Time = DateTime.Now, Role = "model", Text = reply }, 1000);
+        if (_page == PageId.Assistant) RefreshChat();
     }
 
     async Task FollowUpsAsync()
@@ -168,6 +171,7 @@ public partial class MainWindow
     {
         _stopSpeak = true;
         try { _player?.Stop(); } catch { }
+        LocalVoice.Stop();
     }
 
     // ---------------- her saniye çalışan işler ----------------
@@ -391,11 +395,17 @@ public partial class MainWindow
     void RefreshSettings()
     {
         _loadingVoices = true;
+        EngineWindows.IsChecked = Prefs.Get("engine") == "windows";
+        EngineGemini.IsChecked = !EngineWindows.IsChecked;
         PersonaList.ItemsSource = PromptBuilder.Personas;
         PersonaList.SelectedItem = Prefs.Get("persona") ?? "Dengeli";
         ContinuousCheck.IsChecked = _continuous;
         AutoGameCheck.IsChecked = _autoGame;
         ClipCheck.IsChecked = _clipWatch;
+        AnimCheck.IsChecked = Perf.Anim;
+        TopmostCheck.IsChecked = Topmost;
+        GameCheck.IsChecked = _gameMode;
+        ApiStatus.Text = "";
         MemoryList.ItemsSource = Stores.Memory.All();
         VersionText.Text = "Sürüm " + Updater.Current;
         _loadingVoices = false;
@@ -405,7 +415,12 @@ public partial class MainWindow
     void RefreshPrivacy()
         => PrivacyInfo.Text = $"Kayıtlı: {Stores.Memory.Count} hafıza notu, {Stores.Chat.Count} sohbet satırı, {Stores.Clips.Count} pano kaydı. Hepsi sadece bu bilgisayarda durur.";
 
-    void OnSettingsClose(object sender, RoutedEventArgs e) => SettingsPanel.Visibility = Visibility.Collapsed;
+    void OnEnginePicked(object sender, RoutedEventArgs e)
+    {
+        if (_loadingVoices) return;
+        Prefs.Set("engine", EngineWindows.IsChecked == true ? "windows" : "gemini");
+        _ttsCooldown = DateTime.MinValue;
+    }
 
     void OnPersonaPicked(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
     {

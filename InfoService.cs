@@ -98,6 +98,8 @@ public static class TempService
 {
     static Computer? _pc;
     static bool _failed;
+    public static string? CpuName, GpuName;
+    public static double? GpuLoad, LastCpu, LastGpu;
 
     public static (double? cpu, double? gpu) Read()
     {
@@ -116,8 +118,10 @@ public static class TempService
                 bool isGpu = hw.HardwareType == HardwareType.GpuNvidia || hw.HardwareType == HardwareType.GpuAmd || hw.HardwareType == HardwareType.GpuIntel;
                 if (!isCpu && !isGpu) continue;
                 hw.Update();
+                if (isCpu) CpuName = hw.Name; else GpuName = hw.Name;
                 foreach (var s in hw.Sensors)
                 {
+                    if (isGpu && s.SensorType == SensorType.Load && s.Value is not null && s.Name.Contains("Core")) GpuLoad = s.Value.Value;
                     if (s.SensorType != SensorType.Temperature || s.Value is null) continue;
                     double v = s.Value.Value;
                     if (v <= 0) continue;
@@ -125,6 +129,7 @@ public static class TempService
                     else if (gpu is null || s.Name.Contains("Core")) gpu = v;
                 }
             }
+            LastCpu = cpu; LastGpu = gpu;
             return (cpu, gpu);
         }
         catch { _failed = true; return (null, null); }

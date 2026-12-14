@@ -73,6 +73,7 @@ public partial class MainWindow : Window
             CpuPct.Text = $"%{cpu:0}";
             PerfText.Text = $"%{cpu:0}";
             Spark.Add(cpu);
+            UpdateSystemPage(cpu);
             var (_, used, total) = SystemStats.Ram();
             RamVal.Text = $"{used:0.0} GB / {total:0.0} GB";
             if (tick % 10 == 1) UpdateDisk();
@@ -295,9 +296,8 @@ public partial class MainWindow : Window
 
     void OpenVoicePopup(UIElement target, PlacementMode mode)
     {
-        if (SettingsPanel.Visibility == Visibility.Visible) { SettingsPanel.Visibility = Visibility.Collapsed; return; }
-        RefreshSettings();
-        SettingsPanel.Visibility = Visibility.Visible;
+        ShowPage(PageId.Settings);
+        SelectTab("Ses");
     }
 
     void OnVoiceButton(object sender, RoutedEventArgs e) => OpenVoicePopup(VoiceBtn, PlacementMode.Top);
@@ -329,28 +329,64 @@ public partial class MainWindow : Window
         await SpeakAsync($"Merhaba, ben Aria. Sesim böyle olacak. {_voice} sesiyle konuşuyorum.", force: true);
     }
 
+    DateTime _ttsCooldown = DateTime.MinValue;
+    bool _micAsked;
+
     async Task SpeakAsync(string text, bool force = false, int maxChars = 1500)
     {
         if (_gemini is null || (!_speak && !force)) return;
-        if (_ttsModel is null) { StatusText.Text = "Ses modeli bulunamadı"; return; }
         _wake?.Pause(); // Aria kendi sesini "Aria" sanmasın
         try
         {
             StatusText.Text = "Konuşuyor";
             SetState(AriaState.Speaking);
-            await SpeakChunksAsync(text, maxChars);
+            bool useLocal = Prefs.Get("engine") == "windows" || _ttsModel is null || DateTime.Now < _ttsCooldown;
+            if (!useLocal)
+            {
+                try { await SpeakChunksAsync(text, maxChars); }
+                catch (Exception ex)
+                {
+                    // Kota dolduysa bir süre Windows sesine geç, hata metnini ekrana yığma.
+                    _ttsCooldown = DateTime.Now.AddMinutes(ex.Message.Contains("kota") ? 10 : 2);
+                    useLocal = true;
+                    StatusText.Text = "Gemini sesi kullanılamadı, Windows sesi";
+                }
+            }
+            if (useLocal) await LocalVoice.SpeakAsync(text.Length > maxChars ? text[..maxChars] : text);
         }
         catch (Exception ex)
         {
-            StatusText.Text = "Ses üretilemedi";
-            ReplyText.Text += "\n(" + ex.Message + ")";
+            StatusText.Text = "Ses çalınamadı";
+            ActionLog.Add("ses hatası: " + ex.Message);
         }
         finally
         {
             SetState(AriaState.Idle);
-            if (StatusText.Text == "Konuşuyor") StatusText.Text = "Sistem Çevrimiçi";
+            if (StatusText.Text is "Konuşuyor" or "Gemini sesi kullanılamadı, Windows sesi") StatusText.Text = "Sistem Çevrimiçi";
             if (_wakeOn) _wake?.Resume();
         }
+    }
+
+    bool EnsureMicAccess()
+    {
+        if (MicPermission.NoDevice())
+        {
+            ReplyText.Text = "Mikrofon bulunamadı. Bir mikrofon tak ya da Windows ses ayarlarında seç.";
+            return false;
+        }
+        if (MicPermission.IsBlocked())
+        {
+            if (!_micAsked)
+            {
+                _micAsked = true;
+                var r = MessageBox.Show("Windows, Aria'nın mikrofonuna erişimi engelliyor.\n\nAyarlar açılsın mı? (Gizlilik > Mikrofon bölümünde 'Masaüstü uygulamalarının mikrofona erişmesine izin ver' açık olmalı.)",
+                    "Aria · Mikrofon izni", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                if (r == MessageBoxResult.Yes) MicPermission.OpenSettings();
+            }
+            ReplyText.Text = "Mikrofon izni kapalı. Windows Ayarları > Gizlilik > Mikrofon.";
+            return false;
+        }
+        return true;
     }
 
     // ---- Mikrofon, "Aria" uyanma kelimesi ----
@@ -371,6 +407,7 @@ public partial class MainWindow : Window
     async Task StartWakeAsync()
     {
         if (!_wakeOn) return;
+        if (!EnsureMicAccess()) return;
         if (_wake is null)
         {
             IWake? w = null;
@@ -431,6 +468,7 @@ public partial class MainWindow : Window
     async Task<bool> VoiceTurnAsync(bool followUp = false)
     {
         if (_busy || _gemini is null) return false;
+        if (!EnsureMicAccess()) return false;
         _busy = true;
         bool got = false;
         try
@@ -504,11 +542,6 @@ public partial class MainWindow : Window
         try { Process.Start(new ProcessStartInfo(target) { UseShellExecute = true }); } catch { }
     }
 
-    void OnNavHome(object sender, RoutedEventArgs e) { }
-    void OnNavAssistant(object sender, RoutedEventArgs e) => Input.Focus();
-    void OnNavSystem(object sender, RoutedEventArgs e) => Open("taskmgr");
-    void OnNavSettings(object sender, RoutedEventArgs e) => OpenVoicePopup((UIElement)sender, PlacementMode.Right);
-    void OnNavAbout(object sender, RoutedEventArgs e) => ReplyText.Text = "Aria · Gemini ile çalışan kişisel asistanın.";
     async void OnMic(object sender, RoutedEventArgs e) { if (await VoiceTurnAsync()) await FollowUpsAsync(); }
 
     void OnQuickSearch(object sender, RoutedEventArgs e)

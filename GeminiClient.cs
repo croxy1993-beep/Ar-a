@@ -124,7 +124,7 @@ public sealed class GeminiClient
             var json = await res.Content.ReadAsStringAsync();
             if (!res.IsSuccessStatusCode)
             {
-                lastError = $"{(int)res.StatusCode} {(json.Length > 160 ? json[..160] : json)}";
+                lastError = Friendly((int)res.StatusCode, json);
                 continue;
             }
             using var doc = JsonDocument.Parse(json);
@@ -203,6 +203,15 @@ public sealed class GeminiClient
         catch { return ("", text); }
     }
 
+    public static string Friendly(int code, string json) => code switch
+    {
+        429 => "Gemini kotası doldu (ücretsiz sınır). Biraz bekle ya da başka bir model seç.",
+        400 or 401 or 403 => "API anahtarı ya da istek sorunu. Anahtarı kontrol et.",
+        404 => "Model bulunamadı.",
+        >= 500 => "Gemini şu an yanıt vermiyor, biraz sonra tekrar dene.",
+        _ => $"Gemini hata döndürdü ({code}). {(json.Length > 100 ? json[..100] : json)}"
+    };
+
     /// <summary>Ana model hata verirse (kota, geçici hata) sırayla bunları dener.</summary>
     public List<string> Fallbacks { get; set; } = new();
 
@@ -226,7 +235,7 @@ public sealed class GeminiClient
                 return doc.RootElement.Clone();
             }
             int c = (int)res.StatusCode;
-            last = $"Gemini hata döndürdü ({c}, {m}). {(json.Length > 200 ? json[..200] : json)}";
+            last = Friendly(c, json) + $" ({m})";
             if (c is 404 or 429 or 500 or 502 or 503 or 504) continue;
             break;
         }

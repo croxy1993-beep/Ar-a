@@ -3,6 +3,8 @@ using System.IO;
 using System.Linq;
 using System.Speech.Recognition;
 using System.Threading.Tasks;
+using System.Diagnostics;
+using Microsoft.Win32;
 using NAudio.Wave;
 
 namespace Aria;
@@ -117,5 +119,41 @@ public static class MicRecorder
         bool ok = await done.Task;
         wi.StopRecording();
         return ok ? GeminiClient.PcmToWav(pcm.ToArray(), 16000) : null;
+    }
+}
+
+/// <summary>Mikrofon izni: masaüstü uygulamaları için Windows izin penceresi göstermez, o yüzden durumu kendimiz kontrol ederiz.</summary>
+public static class MicPermission
+{
+    const string Key = @"Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone";
+
+    public static bool NoDevice() => WaveInEvent.DeviceCount == 0;
+
+    public static bool IsBlocked()
+    {
+        try
+        {
+            foreach (var hive in new[] { Registry.CurrentUser, Registry.LocalMachine })
+            {
+                using var k = hive.OpenSubKey(Key);
+                if (k?.GetValue("Value") as string == "Deny") return true;
+            }
+            using var np = Registry.CurrentUser.OpenSubKey(Key + @"\NonPackaged");
+            var exe = Environment.ProcessPath?.Replace('\\', '#').ToLowerInvariant();
+            if (np != null && exe != null)
+                foreach (var n in np.GetSubKeyNames())
+                    if (n.ToLowerInvariant() == exe)
+                    {
+                        using var a = np.OpenSubKey(n);
+                        if (a?.GetValue("Value") as string == "Deny") return true;
+                    }
+        }
+        catch { }
+        return false;
+    }
+
+    public static void OpenSettings()
+    {
+        try { Process.Start(new ProcessStartInfo("ms-settings:privacy-microphone") { UseShellExecute = true }); } catch { }
     }
 }

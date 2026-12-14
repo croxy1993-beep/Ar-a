@@ -127,6 +127,62 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <Style x:Key="Switch" TargetType="CheckBox">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <Border x:Name="track" Width="46" Height="24" CornerRadius="12" Background="#33405A" BorderBrush="#4A5A80" BorderThickness="1">
+                            <Ellipse x:Name="thumb" Width="18" Height="18" Fill="#C9D6F0" HorizontalAlignment="Left" Margin="3,0,0,0"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="track" Property="Background" Value="#3D8BFF"/>
+                                <Setter TargetName="track" Property="BorderBrush" Value="#7DB2FF"/>
+                                <Setter TargetName="thumb" Property="HorizontalAlignment" Value="Right"/>
+                                <Setter TargetName="thumb" Property="Margin" Value="0,0,3,0"/>
+                                <Setter TargetName="thumb" Property="Fill" Value="White"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="Tab" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="#C9DBFF"/>
+            <Setter Property="Margin" Value="0,0,8,0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="b" CornerRadius="9" Padding="16,8" Background="#14305A" BorderBrush="#334A7BDF" BorderThickness="1">
+                            <ContentPresenter HorizontalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="b" Property="Background" Value="#503D8BFF"/>
+                                <Setter TargetName="b" Property="BorderBrush" Value="#A03D8BFF"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="b" Property="Background" Value="#33407BFF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="PageBox" TargetType="Border">
+            <Setter Property="Background" Value="#DD030816"/>
+            <Setter Property="BorderBrush" Value="#803D7BFF"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="16"/>
+            <Setter Property="Padding" Value="22,18"/>
+            <Setter Property="Margin" Value="8,0,24,8"/>
+            <Setter Property="Visibility" Value="Collapsed"/>
+            <Setter Property="Effect">
+                <Setter.Value><DropShadowEffect Color="#2F6BFF" BlurRadius="22" ShadowDepth="0" Opacity="0.3"/></Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
 
     <Grid>
@@ -189,31 +245,31 @@
 
             <!-- Sol menü -->
             <StackPanel Grid.Row="1" Margin="18,10,6,0">
-                <Button Style="{StaticResource Nav}" Background="#403D8BFF" BorderBrush="#A03D8BFF" Click="OnNavHome">
+                <Button x:Name="NavHome" Style="{StaticResource Nav}" Background="#403D8BFF" BorderBrush="#A03D8BFF" Click="OnNavHome">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock FontFamily="{StaticResource Icons}" Text="&#xE80F;" Foreground="#6FB2FF" Width="26"/>
                         <TextBlock Text="Ana Sayfa" FontWeight="SemiBold"/>
                     </StackPanel>
                 </Button>
-                <Button Style="{StaticResource Nav}" Click="OnNavAssistant">
+                <Button x:Name="NavAssistant" Style="{StaticResource Nav}" Click="OnNavAssistant">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock FontFamily="{StaticResource Icons}" Text="&#xE77B;" Foreground="#6FB2FF" Width="26"/>
                         <TextBlock Text="Asistan"/>
                     </StackPanel>
                 </Button>
-                <Button Style="{StaticResource Nav}" Click="OnNavSystem">
+                <Button x:Name="NavSystem" Style="{StaticResource Nav}" Click="OnNavSystem">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock FontFamily="{StaticResource Icons}" Text="&#xE7F4;" Foreground="#6FB2FF" Width="26"/>
                         <TextBlock Text="Sistem"/>
                     </StackPanel>
                 </Button>
-                <Button Style="{StaticResource Nav}" Click="OnNavSettings">
+                <Button x:Name="NavSettings" Style="{StaticResource Nav}" Click="OnNavSettings">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock FontFamily="{StaticResource Icons}" Text="&#xE713;" Foreground="#6FB2FF" Width="26"/>
                         <TextBlock Text="Ayarlar"/>
                     </StackPanel>
                 </Button>
-                <Button Style="{StaticResource Nav}" Click="OnNavAbout">
+                <Button x:Name="NavAbout" Style="{StaticResource Nav}" Click="OnNavAbout">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock FontFamily="{StaticResource Icons}" Text="&#xE946;" Foreground="#6FB2FF" Width="26"/>
                         <TextBlock Text="Hakkında"/>
@@ -364,6 +420,408 @@
                 </Border>
             </StackPanel>
 
+            <!-- Sayfalar -->
+            <Border x:Name="PageSystem" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Style="{StaticResource PageBox}">
+                <Grid>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                    <TextBlock FontFamily="{StaticResource Icons}" Text="&#xE770;" FontSize="30" Foreground="#3D8BFF" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Sistem Bilgileri" FontSize="22" FontWeight="SemiBold"/>
+                        <TextBlock Text="Bilgisayarının detaylı sistem bilgileri" Style="{StaticResource Dim}"/>
+                    </StackPanel>
+                </StackPanel>
+                    <Grid Grid.Row="1">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <Border Style="{StaticResource Card}" Margin="0,0,14,0" Padding="10">
+                            <Grid>
+                                <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                <local:PcCaseVisual x:Name="CaseView" Margin="6"/>
+                                <TextBlock Grid.Row="1" Text="Canlı görünüm: fanlar işlemci yüküne göre hızlanır" Style="{StaticResource Dim}" FontSize="11" TextWrapping="Wrap" TextAlignment="Center" Margin="0,4,0,2"/>
+                            </Grid>
+                        </Border>
+                        <Grid Grid.Column="1">
+                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="1.35*"/></Grid.ColumnDefinitions>
+
+                            <Border Style="{StaticResource Card}" Margin="0,0,12,12">
+                                <StackPanel Orientation="Horizontal">
+                                    <Grid Width="54" Height="54" Margin="0,0,16,0" VerticalAlignment="Center">
+                                        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                                        <Border Background="#3D8BFF" Margin="1"/><Border Grid.Column="1" Background="#5FD4FF" Margin="1"/>
+                                        <Border Grid.Row="1" Background="#5FD4FF" Margin="1"/><Border Grid.Row="1" Grid.Column="1" Background="#3D8BFF" Margin="1"/>
+                                    </Grid>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock x:Name="WinName" Text="Windows" FontSize="17" FontWeight="SemiBold"/>
+                                        <TextBlock x:Name="WinVer" Style="{StaticResource Dim}" Margin="0,3,0,0"/>
+                                        <TextBlock x:Name="WinBuild" Style="{StaticResource Dim}"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="1" Style="{StaticResource Card}" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="Donanım Özellikleri" Style="{StaticResource CardTitle}" Margin="0,0,0,8"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="110"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                                        <TextBlock Text="İşlemci" Style="{StaticResource Dim}" Margin="0,3"/>
+                                        <TextBlock x:Name="SysCpu" Grid.Column="1" Text="—" Margin="0,3" TextWrapping="Wrap"/>
+                                        <TextBlock Grid.Row="1" Text="Bellek (RAM)" Style="{StaticResource Dim}" Margin="0,3"/>
+                                        <TextBlock x:Name="SysRam" Grid.Row="1" Grid.Column="1" Text="—" Margin="0,3"/>
+                                        <TextBlock Grid.Row="2" Text="Ekran Kartı" Style="{StaticResource Dim}" Margin="0,3"/>
+                                        <TextBlock x:Name="SysGpu" Grid.Row="2" Grid.Column="1" Text="—" Margin="0,3" TextWrapping="Wrap"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Grid.Row="1" Style="{StaticResource Card}" Margin="0,0,12,12">
+                                <StackPanel>
+                                    <TextBlock Text="Kullanım Durumu" Style="{StaticResource CardTitle}" Margin="0,0,0,10"/>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                        <StackPanel Margin="0,0,14,0" HorizontalAlignment="Center">
+                                <Grid Width="72" Height="72">
+                                    <local:RingGauge x:Name="RingCpu"/>
+                                    <TextBlock x:Name="RingCpuText" Text="%0" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Grid>
+                                <TextBlock Text="CPU" Style="{StaticResource Dim}" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                            </StackPanel>
+                                        <StackPanel Margin="0,0,14,0" HorizontalAlignment="Center">
+                                <Grid Width="72" Height="72">
+                                    <local:RingGauge x:Name="RingGpu"/>
+                                    <TextBlock x:Name="RingGpuText" Text="%0" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Grid>
+                                <TextBlock Text="GPU" Style="{StaticResource Dim}" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                            </StackPanel>
+                                        <StackPanel Margin="0,0,14,0" HorizontalAlignment="Center">
+                                <Grid Width="72" Height="72">
+                                    <local:RingGauge x:Name="RingRam"/>
+                                    <TextBlock x:Name="RingRamText" Text="%0" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Grid>
+                                <TextBlock Text="RAM" Style="{StaticResource Dim}" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                            </StackPanel>
+                                        <StackPanel Margin="0,0,14,0" HorizontalAlignment="Center">
+                                <Grid Width="72" Height="72">
+                                    <local:RingGauge x:Name="RingDisk"/>
+                                    <TextBlock x:Name="RingDiskText" Text="%0" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Grid>
+                                <TextBlock Text="Disk" Style="{StaticResource Dim}" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                            </StackPanel>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource Card}" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="Sıcaklıklar" Style="{StaticResource CardTitle}" Margin="0,0,0,8"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="110"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                                        <TextBlock Text="CPU" Style="{StaticResource Dim}" Margin="0,4"/>
+                                        <TextBlock x:Name="SysTempCpu" Grid.Column="1" Text="—" FontSize="16" FontWeight="SemiBold" Margin="0,4"/>
+                                        <TextBlock Grid.Row="1" Text="GPU" Style="{StaticResource Dim}" Margin="0,4"/>
+                                        <TextBlock x:Name="SysTempGpu" Grid.Row="1" Grid.Column="1" Text="—" FontSize="16" FontWeight="SemiBold" Margin="0,4"/>
+                                        <TextBlock Grid.Row="2" Text="Not" Style="{StaticResource Dim}" Margin="0,4"/>
+                                        <TextBlock Grid.Row="2" Grid.Column="1" Text="CPU sıcaklığı için Aria'yı yönetici olarak çalıştır." Style="{StaticResource Dim}" FontSize="11" TextWrapping="Wrap" Margin="0,4"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Grid.Row="2" Style="{StaticResource Card}" Margin="0,0,12,0">
+                                <StackPanel>
+                                    <TextBlock Text="Ağ Bilgileri" Style="{StaticResource CardTitle}" Margin="0,0,0,8"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                        <StackPanel Margin="0,0,18,0">
+                                            <TextBlock Text="↓ İndirme" Style="{StaticResource Dim}"/>
+                                            <TextBlock x:Name="NetDown" Text="0 Mbps" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                                            <TextBlock Text="↑ Yükleme" Style="{StaticResource Dim}"/>
+                                            <TextBlock x:Name="NetUp" Text="0 Mbps" FontSize="16" FontWeight="SemiBold"/>
+                                        </StackPanel>
+                                        <local:Sparkline x:Name="NetSpark" Grid.Column="1" Height="70" VerticalAlignment="Bottom"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Row="2" Grid.Column="1" Style="{StaticResource Card}" Margin="0">
+                                <StackPanel>
+                                    <TextBlock Text="Sistem Çalışma Süresi" Style="{StaticResource CardTitle}" Margin="0,0,0,10"/>
+                                    <TextBlock x:Name="Uptime" Text="—" FontSize="18" FontWeight="SemiBold"/>
+                                    <Button Content="Görev Yöneticisi" Style="{StaticResource Pill}" Height="32" Margin="0,14,0,0" HorizontalAlignment="Left" Click="OnTaskMgr"/>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <Border x:Name="PageAssistant" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Style="{StaticResource PageBox}">
+                <Grid>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                    <TextBlock FontFamily="{StaticResource Icons}" Text="&#xE77B;" FontSize="30" Foreground="#3D8BFF" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Asistan" FontSize="22" FontWeight="SemiBold"/>
+                        <TextBlock Text="Konuşma geçmişin. Alttan yazabilir ya da mikrofona basabilirsin." Style="{StaticResource Dim}"/>
+                    </StackPanel>
+                </StackPanel>
+                    <ListBox x:Name="ChatList" Grid.Row="1" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                <Setter Property="Template">
+                                    <Setter.Value><ControlTemplate TargetType="ListBoxItem"><ContentPresenter/></ControlTemplate></Setter.Value>
+                                </Setter>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Border x:Name="bub" Margin="0,5" Padding="14,10" CornerRadius="12" MaxWidth="640" HorizontalAlignment="Left"
+                                        Background="#99041029" BorderBrush="#553D7BFF" BorderThickness="1">
+                                    <TextBlock Text="{Binding Text}" TextWrapping="Wrap" Foreground="#E3EEFF" FontSize="14.5"/>
+                                </Border>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding Role}" Value="user">
+                                        <Setter TargetName="bub" Property="HorizontalAlignment" Value="Right"/>
+                                        <Setter TargetName="bub" Property="Background" Value="#552B6BFF"/>
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Grid>
+            </Border>
+
+            <Border x:Name="PageSettings" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Style="{StaticResource PageBox}">
+                <Grid>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                    <TextBlock FontFamily="{StaticResource Icons}" Text="&#xE713;" FontSize="30" Foreground="#3D8BFF" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Ayarlar" FontSize="22" FontWeight="SemiBold"/>
+                        <TextBlock Text="Aria'yı dilediğin gibi özelleştir." Style="{StaticResource Dim}"/>
+                    </StackPanel>
+                </StackPanel>
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,12">
+                        <RadioButton x:Name="TabBtnGenel" Style="{StaticResource Tab}" GroupName="tabs" Content="Genel" Tag="Genel" Checked="OnTabChanged"/>
+                        <RadioButton x:Name="TabBtnSes" Style="{StaticResource Tab}" GroupName="tabs" Content="Ses" Tag="Ses" Checked="OnTabChanged"/>
+                        <RadioButton x:Name="TabBtnMik" Style="{StaticResource Tab}" GroupName="tabs" Content="Mikrofon" Tag="Mikrofon" Checked="OnTabChanged"/>
+                        <RadioButton x:Name="TabBtnGor" Style="{StaticResource Tab}" GroupName="tabs" Content="Görünüm" Tag="Görünüm" Checked="OnTabChanged"/>
+                        <RadioButton x:Name="TabBtnPerf" Style="{StaticResource Tab}" GroupName="tabs" Content="Performans" Tag="Performans" Checked="OnTabChanged"/>
+                        <RadioButton x:Name="TabBtnGiz" Style="{StaticResource Tab}" GroupName="tabs" Content="Gizlilik" Tag="Gizlilik" Checked="OnTabChanged"/>
+                    </StackPanel>
+                    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+                        <Grid Margin="0,0,10,0">
+                            <StackPanel x:Name="TabGenel">
+                                <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,10">
+                                    <StackPanel>
+                                        <TextBlock Text="Gemini API Ayarları" FontSize="15" FontWeight="SemiBold"/>
+                                        <TextBlock Text="Yeni bir API anahtarı girip kaydedebilirsin." Style="{StaticResource Dim}" Margin="0,2,0,8"/>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                            <PasswordBox x:Name="ApiKeyBox" Height="40" Padding="10,0" VerticalContentAlignment="Center" Background="#0A1330" Foreground="#EAF2FF" BorderBrush="#334A7BDF" CaretBrush="#5FD4FF"/>
+                                            <Button Grid.Column="1" Content="Kaydet" Style="{StaticResource Pill}" Height="40" Margin="10,0,0,0" Click="OnApiSave"/>
+                                        </Grid>
+                                        <TextBlock x:Name="ApiStatus" Style="{StaticResource Dim}" Margin="0,8,0,0" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,10">
+                                    <StackPanel>
+                                        <TextBlock Text="Konuşma tarzı" FontSize="15" FontWeight="SemiBold"/>
+                                        <ListBox x:Name="PersonaList" Height="118" Margin="0,8,0,0" Background="Transparent" BorderBrush="#334A7BDF" Foreground="#EAF2FF" SelectionChanged="OnPersonaPicked"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,10">
+                                <Grid>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="Başlangıçta Çalıştır" FontSize="15" FontWeight="SemiBold"/>
+                                        <TextBlock Text="Bilgisayar açılınca Aria arka planda başlasın." Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,2,60,0"/>
+                                    </StackPanel>
+                                    <CheckBox x:Name="StartupCheck" Style="{StaticResource Switch}" HorizontalAlignment="Right" VerticalAlignment="Center" Checked="OnStartupToggle" Unchecked="OnStartupToggle"/>
+                                </Grid>
+                            </Border>
+                                <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,10">
+                                <Grid>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="Sürekli Konuşma" FontSize="15" FontWeight="SemiBold"/>
+                                        <TextBlock Text="Cevaptan sonra bir süre daha dinle." Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,2,60,0"/>
+                                    </StackPanel>
+                                    <CheckBox x:Name="ContinuousCheck" Style="{StaticResource Switch}" HorizontalAlignment="Right" VerticalAlignment="Center" Checked="OnContinuousToggle" Unchecked="OnContinuousToggle"/>
+                                </Grid>
+                            </Border>
+                            </StackPanel>
+
+                            <StackPanel x:Name="TabSes" Visibility="Collapsed">
+                                <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,10">
+                                <Grid>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="Cevapları Sesli Oku" FontSize="15" FontWeight="SemiBold"/>
+                                        <TextBlock Text="Aria cevaplarını seslendirsin." Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,2,60,0"/>
+                                    </StackPanel>
+                                    <CheckBox x:Name="SpeakCheck" Style="{StaticResource Switch}" HorizontalAlignment="Right" VerticalAlignment="Center" Checked="OnSpeakToggle" Unchecked="OnSpeakToggle"/>
+                                </Grid>
+                            </Border>
+                                <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,10">
+                                    <StackPanel>
+                                        <TextBlock Text="Ses Motoru" FontSize="15" FontWeight="SemiBold"/>
+                                        <StackPanel Margin="0,8,0,0">
+                                            <RadioButton x:Name="EngineGemini" GroupName="engine" Content="Gemini sesi (doğal, kotalı)" Foreground="#EAF2FF" Margin="0,0,0,6" Checked="OnEnginePicked"/>
+                                            <RadioButton x:Name="EngineWindows" GroupName="engine" Content="Windows sesi (sınırsız)" Foreground="#EAF2FF" Checked="OnEnginePicked"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,10">
+                                    <StackPanel>
+                                        <TextBlock Text="Ses Seçenekleri" FontSize="15" FontWeight="SemiBold"/>
+                                        <ListBox x:Name="VoiceList" Height="150" Margin="0,8,0,0" Background="Transparent" BorderBrush="#334A7BDF" Foreground="#EAF2FF" SelectionChanged="OnVoicePicked"/>
+                                        <TextBlock Text="Ses Tonu (konuşma tarzı)" Style="{StaticResource Dim}" Margin="0,12,0,6"/>
+                                        <TextBox x:Name="StyleBox" Background="#0A1330" Foreground="#EAF2FF" BorderBrush="#334A7BDF" Padding="8,6" TextWrapping="Wrap" LostFocus="OnStyleChanged"/>
+                                        <Button Content="Dinle" Style="{StaticResource Pill}" Height="34" Margin="0,12,0,0" HorizontalAlignment="Left" Click="OnPreview"/>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+
+                            <StackPanel x:Name="TabMikrofon" Visibility="Collapsed">
+                                <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,10">
+                                <Grid>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="Mikrofon Etkinleştir" FontSize="15" FontWeight="SemiBold"/>
+                                        <TextBlock Text="Arka planda 'Aria' diye seslenmeni dinle." Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,2,60,0"/>
+                                    </StackPanel>
+                                    <CheckBox x:Name="WakeCheck" Style="{StaticResource Switch}" HorizontalAlignment="Right" VerticalAlignment="Center" Checked="OnWakeToggle" Unchecked="OnWakeToggle"/>
+                                </Grid>
+                            </Border>
+                                <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,10">
+                                    <StackPanel>
+                                        <TextBlock Text="Mikrofon İzni" FontSize="15" FontWeight="SemiBold"/>
+                                        <TextBlock Text="Windows mikrofona erişimi engelliyorsa buradan kontrol edip ayarları açabilirsin." Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,2,0,10"/>
+                                        <Button Content="İzni kontrol et" Style="{StaticResource Pill}" Height="34" HorizontalAlignment="Left" Click="OnMicCheck"/>
+                                    </StackPanel>
+                                </Border>
+                                <TextBlock Style="{StaticResource Dim}" TextWrapping="Wrap" LineHeight="22" Margin="4,4,0,0"
+                                           Text="Kısayollar&#x0A;Ctrl+Alt+A: Aria'yı aç&#x0A;Ctrl+Alt+Boşluk: sesle sor&#x0A;Ctrl+Alt+S: konuşmayı durdur&#x0A;Ctrl+Alt+T: seçili metin asistanı"/>
+                            </StackPanel>
+
+                            <StackPanel x:Name="TabGorunum" Visibility="Collapsed">
+                                <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,10">
+                                <Grid>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="Animasyonlar" FontSize="15" FontWeight="SemiBold"/>
+                                        <TextBlock Text="Arayüz animasyonlarını aç ya da kapat." Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,2,60,0"/>
+                                    </StackPanel>
+                                    <CheckBox x:Name="AnimCheck" Style="{StaticResource Switch}" HorizontalAlignment="Right" VerticalAlignment="Center" Checked="OnAnimToggle" Unchecked="OnAnimToggle"/>
+                                </Grid>
+                            </Border>
+                                <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,10">
+                                <Grid>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="Pencere Daima Üstte" FontSize="15" FontWeight="SemiBold"/>
+                                        <TextBlock Text="Aria penceresi diğer pencerelerin üstünde dursun." Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,2,60,0"/>
+                                    </StackPanel>
+                                    <CheckBox x:Name="TopmostCheck" Style="{StaticResource Switch}" HorizontalAlignment="Right" VerticalAlignment="Center" Checked="OnTopmostToggle" Unchecked="OnTopmostToggle"/>
+                                </Grid>
+                            </Border>
+                                <TextBlock Text="Tema renkleri bir sonraki sürümde gelecek." Style="{StaticResource Dim}" Margin="4,6,0,0"/>
+                            </StackPanel>
+
+                            <StackPanel x:Name="TabPerformans" Visibility="Collapsed">
+                                <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,10">
+                                <Grid>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="Otomatik Oyun Modu" FontSize="15" FontWeight="SemiBold"/>
+                                        <TextBlock Text="Tam ekran oyun açılınca animasyonlar ve arka plan işleri azalsın." Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,2,60,0"/>
+                                    </StackPanel>
+                                    <CheckBox x:Name="AutoGameCheck" Style="{StaticResource Switch}" HorizontalAlignment="Right" VerticalAlignment="Center" Checked="OnAutoGameToggle" Unchecked="OnAutoGameToggle"/>
+                                </Grid>
+                            </Border>
+                                <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,10">
+                                <Grid>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="Oyun Modunu Şimdi Aç" FontSize="15" FontWeight="SemiBold"/>
+                                        <TextBlock Text="Elle aç ya da kapat." Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,2,60,0"/>
+                                    </StackPanel>
+                                    <CheckBox x:Name="GameCheck" Style="{StaticResource Switch}" HorizontalAlignment="Right" VerticalAlignment="Center" Checked="OnGameToggle" Unchecked="OnGameToggle"/>
+                                </Grid>
+                            </Border>
+                                <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,10">
+                                <Grid>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="Pano Geçmişi" FontSize="15" FontWeight="SemiBold"/>
+                                        <TextBlock Text="Kopyaladığın metinleri kaydet (şifre gibi görünenler hariç)." Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,2,60,0"/>
+                                    </StackPanel>
+                                    <CheckBox x:Name="ClipCheck" Style="{StaticResource Switch}" HorizontalAlignment="Right" VerticalAlignment="Center" Checked="OnClipToggle" Unchecked="OnClipToggle"/>
+                                </Grid>
+                            </Border>
+                            </StackPanel>
+
+                            <StackPanel x:Name="TabGizlilik" Visibility="Collapsed">
+                                <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,10">
+                                    <StackPanel>
+                                        <TextBlock Text="Hafıza" FontSize="15" FontWeight="SemiBold"/>
+                                        <TextBlock Text="Aria'nın senin hakkında hatırladıkları. 'Bunu hatırla' demen yeterli." Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                        <ListBox x:Name="MemoryList" Height="120" Margin="0,8,0,0" Background="Transparent" BorderBrush="#334A7BDF" Foreground="#EAF2FF" DisplayMemberPath="Text"/>
+                                        <Button Content="Seçili kaydı sil" Style="{StaticResource Pill}" Height="32" Margin="0,10,0,0" HorizontalAlignment="Left" Click="OnMemoryDelete"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,10">
+                                    <StackPanel>
+                                        <TextBlock Text="Kayıtlı veriler" FontSize="15" FontWeight="SemiBold"/>
+                                        <TextBlock x:Name="PrivacyInfo" Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,4,0,10"/>
+                                        <WrapPanel>
+                                            <Button Content="Sohbet geçmişini sil" Style="{StaticResource Pill}" Height="32" Margin="0,0,8,8" Click="OnClearHistory"/>
+                                            <Button Content="Pano geçmişini sil" Style="{StaticResource Pill}" Height="32" Margin="0,0,8,8" Click="OnClearClips"/>
+                                            <Button Content="Eylem günlüğünü aç" Style="{StaticResource Pill}" Height="32" Margin="0,0,8,8" Click="OnOpenLog"/>
+                                            <Button Content="Hepsini sil" Style="{StaticResource Pill}" Height="32" Margin="0,0,8,8" Click="OnWipeAll"/>
+                                        </WrapPanel>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </Grid>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+
+            <Border x:Name="PageAbout" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Style="{StaticResource PageBox}">
+                <Grid>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                    <TextBlock FontFamily="{StaticResource Icons}" Text="&#xE946;" FontSize="30" Foreground="#3D8BFF" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Hakkında" FontSize="22" FontWeight="SemiBold"/>
+                        <TextBlock Text="ARIA hakkında detaylı bilgiler" Style="{StaticResource Dim}"/>
+                    </StackPanel>
+                </StackPanel>
+                    <Grid Grid.Row="1">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="360"/></Grid.ColumnDefinitions>
+                        <Border Style="{StaticResource Card}" Margin="0,0,14,0">
+                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                <Image Source="Assets/logo_big.png" Width="190" Height="190"/>
+                                <TextBlock Text="A R I A" FontSize="34" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,6,0,0"/>
+                                <TextBlock Text="A I   A S S I S T A N T" Style="{StaticResource Dim}" HorizontalAlignment="Center"/>
+                                <TextBlock Text="Daha zeki. Daha güçlü. Daima seninle." Foreground="#C9DBFF" HorizontalAlignment="Center" Margin="0,14,0,0"/>
+                            </StackPanel>
+                        </Border>
+                        <StackPanel Grid.Column="1">
+                            <Border Style="{StaticResource Card}" Padding="16,12">
+                                <StackPanel>
+                                    <TextBlock Text="Geliştirici" Style="{StaticResource Dim}"/>
+                                    <TextBlock x:Name="DevText" FontSize="16" FontWeight="SemiBold" Margin="0,2,0,10"/>
+                                    <TextBlock Text="Sürüm" Style="{StaticResource Dim}"/>
+                                    <TextBlock x:Name="VersionText" FontSize="16" FontWeight="SemiBold" Margin="0,2,0,10"/>
+                                    <TextBlock Text="Lisans" Style="{StaticResource Dim}"/>
+                                    <TextBlock Text="Özel Lisans" FontSize="16" FontWeight="SemiBold" Margin="0,2,0,0"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource Card}" Padding="16,12">
+                                <StackPanel>
+                                    <TextBlock Text="Güncelleme Durumu" FontSize="15" FontWeight="SemiBold"/>
+                                    <TextBlock x:Name="UpdateText" Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,6,0,10"/>
+                                    <Button x:Name="UpdateBtn" Content="Güncellemeyi denetle" Style="{StaticResource Pill}" Height="36" HorizontalAlignment="Left" Click="OnUpdate"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </Border>
+
             <!-- Alt çubuk -->
             <Grid Grid.Row="2" Grid.ColumnSpan="4" Margin="26,0,26,22">
                 <Grid.ColumnDefinitions>
@@ -392,60 +850,6 @@
             </Grid>
 
             <!-- Açılır ayar pencereleri -->
-            <Grid x:Name="SettingsPanel" Grid.RowSpan="3" Grid.ColumnSpan="4" Background="#E6020611" Visibility="Collapsed">
-                <Border Width="580" MaxHeight="660" VerticalAlignment="Center" HorizontalAlignment="Center" Background="#F5061030"
-                        BorderBrush="#803D7BFF" BorderThickness="1" CornerRadius="14" Padding="22,18">
-                    <Grid>
-                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                        <Grid Margin="0,0,0,10">
-                            <TextBlock Text="Ayarlar" FontSize="22" FontWeight="SemiBold"/>
-                            <Button Content="Kapat" Style="{StaticResource Pill}" Height="32" HorizontalAlignment="Right" Click="OnSettingsClose"/>
-                        </Grid>
-                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-                            <StackPanel Margin="0,0,12,0">
-                                <TextBlock Text="Genel" Foreground="#5FD4FF" FontWeight="SemiBold" Margin="0,8,0,8"/>
-                                <CheckBox x:Name="WakeCheck" Content="Arka planda 'Aria' diye dinle" Foreground="#EAF2FF" Checked="OnWakeToggle" Unchecked="OnWakeToggle"/>
-                                <CheckBox x:Name="ContinuousCheck" Content="Sürekli konuşma (cevaptan sonra bir süre daha dinle)" Foreground="#EAF2FF" Margin="0,8,0,0" Checked="OnContinuousToggle" Unchecked="OnContinuousToggle"/>
-                                <CheckBox x:Name="AutoGameCheck" Content="Tam ekran oyun açılınca oyun modunu otomatik aç" Foreground="#EAF2FF" Margin="0,8,0,0" Checked="OnAutoGameToggle" Unchecked="OnAutoGameToggle"/>
-                                <CheckBox x:Name="StartupCheck" Content="Windows ile birlikte başlat" Foreground="#EAF2FF" Margin="0,8,0,0" Checked="OnStartupToggle" Unchecked="OnStartupToggle"/>
-                                <TextBlock Text="Konuşma tarzı" Style="{StaticResource Dim}" Margin="0,14,0,6"/>
-                                <ListBox x:Name="PersonaList" Height="118" Background="Transparent" BorderBrush="#334A7BDF" Foreground="#EAF2FF" SelectionChanged="OnPersonaPicked"/>
-
-                                <TextBlock Text="Ses" Foreground="#5FD4FF" FontWeight="SemiBold" Margin="0,20,0,8"/>
-                                <CheckBox x:Name="SpeakCheck" Content="Cevapları sesli oku" Foreground="#EAF2FF" Checked="OnSpeakToggle" Unchecked="OnSpeakToggle"/>
-                                <ListBox x:Name="VoiceList" Height="140" Margin="0,8,0,0" Background="Transparent" BorderBrush="#334A7BDF" Foreground="#EAF2FF" SelectionChanged="OnVoicePicked"/>
-                                <TextBlock Text="Sesin tonu" Style="{StaticResource Dim}" Margin="0,12,0,6"/>
-                                <TextBox x:Name="StyleBox" Background="#0A1330" Foreground="#EAF2FF" BorderBrush="#334A7BDF" Padding="8,6" TextWrapping="Wrap" LostFocus="OnStyleChanged"/>
-                                <Button Content="Dinle" Style="{StaticResource Pill}" Height="34" Margin="0,12,0,0" HorizontalAlignment="Left" Click="OnPreview"/>
-
-                                <TextBlock Text="Hafıza" Foreground="#5FD4FF" FontWeight="SemiBold" Margin="0,20,0,8"/>
-                                <TextBlock Text="Aria'nın senin hakkında hatırladıkları. 'Bunu hatırla' demen yeterli." Style="{StaticResource Dim}" TextWrapping="Wrap"/>
-                                <ListBox x:Name="MemoryList" Height="110" Margin="0,8,0,0" Background="Transparent" BorderBrush="#334A7BDF" Foreground="#EAF2FF" DisplayMemberPath="Text"/>
-                                <Button Content="Seçili kaydı sil" Style="{StaticResource Pill}" Height="32" Margin="0,10,0,0" HorizontalAlignment="Left" Click="OnMemoryDelete"/>
-
-                                <TextBlock Text="Gizlilik" Foreground="#5FD4FF" FontWeight="SemiBold" Margin="0,20,0,8"/>
-                                <CheckBox x:Name="ClipCheck" Content="Pano geçmişini kaydet (şifre gibi görünenler hariç)" Foreground="#EAF2FF" Checked="OnClipToggle" Unchecked="OnClipToggle"/>
-                                <TextBlock x:Name="PrivacyInfo" Style="{StaticResource Dim}" Margin="0,10,0,0" TextWrapping="Wrap"/>
-                                <WrapPanel Margin="0,10,0,0">
-                                    <Button Content="Sohbet geçmişini sil" Style="{StaticResource Pill}" Height="32" Margin="0,0,8,8" Click="OnClearHistory"/>
-                                    <Button Content="Pano geçmişini sil" Style="{StaticResource Pill}" Height="32" Margin="0,0,8,8" Click="OnClearClips"/>
-                                    <Button Content="Eylem günlüğünü aç" Style="{StaticResource Pill}" Height="32" Margin="0,0,8,8" Click="OnOpenLog"/>
-                                    <Button Content="Hepsini sil" Style="{StaticResource Pill}" Height="32" Margin="0,0,8,8" Click="OnWipeAll"/>
-                                </WrapPanel>
-
-                                <TextBlock Text="Güncelleme" Foreground="#5FD4FF" FontWeight="SemiBold" Margin="0,14,0,8"/>
-                                <TextBlock x:Name="VersionText" Style="{StaticResource Dim}"/>
-                                <Button x:Name="UpdateBtn" Content="Güncellemeyi denetle" Style="{StaticResource Pill}" Height="34" Margin="0,8,0,0" HorizontalAlignment="Left" Click="OnUpdate"/>
-                                <TextBlock x:Name="UpdateText" Style="{StaticResource Dim}" Margin="0,8,0,0" TextWrapping="Wrap"/>
-
-                                <TextBlock Text="Kısayollar" Foreground="#5FD4FF" FontWeight="SemiBold" Margin="0,20,0,8"/>
-                                <TextBlock Style="{StaticResource Dim}" TextWrapping="Wrap" LineHeight="22"
-                                           Text="Ctrl+Alt+A: Aria'yı aç&#x0A;Ctrl+Alt+Boşluk: sesle sor&#x0A;Ctrl+Alt+S: konuşmayı durdur&#x0A;Ctrl+Alt+T: seçili metin asistanı (metni seç, bas, ne yapılacağını söyle)"/>
-                            </StackPanel>
-                        </ScrollViewer>
-                    </Grid>
-                </Border>
-            </Grid>
             <Popup x:Name="ModelPopup" Placement="Top" StaysOpen="False" AllowsTransparency="True">
                 <Border Background="#F0061030" BorderBrush="#803D7BFF" BorderThickness="1" CornerRadius="12" MinWidth="300" MaxHeight="360" Margin="0,0,0,8" Padding="10">
                     <StackPanel>
