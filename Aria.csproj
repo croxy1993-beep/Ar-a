@@ -19,7 +19,7 @@
     <PackageReference Include="System.Speech" Version="8.0.0" />
     <Resource Include="Assets\*.png" />
     <Resource Include="Assets\*.jpg" />
-    <Resource Include="Assets\splash.mp4" />
+    <Resource Include="Assets\splash.mp4" Condition="Exists('Assets\splash.mp4')" />
     <Resource Include="Assets\aria.ico" />
   </ItemGroup>
 </Project>
