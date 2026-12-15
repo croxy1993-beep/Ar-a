@@ -51,6 +51,9 @@ public static class ToolDefs
     public static readonly object[] All =
     {
         Fn("open_app", "Bilgisayarda bir uygulamayı açar (Chrome, Discord, Spotify, Not Defteri, Steam gibi).", A(("name", P("string", "Uygulamanın adı"))), "name"),
+        Fn("list_installed_apps", "Bilgisayarda kurulu uygulamaları listeler (Başlat menüsündeki tüm uygulamalar). Bir uygulamanın tam adını bilmiyorsan önce bunu kullan.", A(("query", P("string", "Ada göre filtre (isteğe bağlı)")))),
+        Fn("list_open_windows", "Şu an açık olan pencereleri ve programları listeler."),
+        Fn("list_desktop_items", "Masaüstündeki dosya, klasör ve kısayolların adlarını listeler."),
         Fn("close_app", "Çalışan bir uygulamayı kapatır. Kullanıcıdan onay ister.", A(("name", P("string", "Uygulamanın adı"))), "name"),
         Fn("open_url", "Tarayıcıda bir web adresi açar.", A(("url", P("string", "http veya https ile başlayan adres"))), "url"),
         Fn("open_path", "Var olan bir dosyayı ya da klasörü açar.", A(("path", P("string", "Tam yol"))), "path"),
@@ -152,7 +155,10 @@ public sealed class ToolRunner
     {
         switch (name)
         {
-            case "open_app": return OpenApp(S(a, "name"));
+            case "open_app": return await OpenAppAsync(S(a, "name"));
+            case "list_installed_apps": return await ListAppsAsync(S(a, "query"));
+            case "list_open_windows": return ListWindows();
+            case "list_desktop_items": return ListDesktop();
             case "close_app": return await CloseAppAsync(S(a, "name"));
             case "open_url":
             {
@@ -314,17 +320,92 @@ public sealed class ToolRunner
     // ---- uygulamalar ----
     static void Shell(string target) => Process.Start(new ProcessStartInfo(target) { UseShellExecute = true });
 
-    static string OpenApp(string name)
+    static List<(string name, string id)>? _startApps;
+
+    /// <summary>Başlat menüsündeki tüm uygulamalar (Microsoft Store ve klasik programlar dahil).</summary>
+    static async Task<List<(string name, string id)>> StartAppsAsync()
+    {
+        if (_startApps != null) return _startApps;
+        var list = new List<(string name, string id)>();
+        try
+        {
+            var psi = new ProcessStartInfo("powershell.exe",
+                "-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command \"[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-StartApps | ConvertTo-Json -Compress\"")
+            {
+                RedirectStandardOutput = true,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                StandardOutputEncoding = Encoding.UTF8
+            };
+            using var p = Process.Start(psi)!;
+            var output = await p.StandardOutput.ReadToEndAsync();
+            if (!p.WaitForExit(8000)) { try { p.Kill(); } catch { } }
+            using var doc = JsonDocument.Parse(output);
+            var root = doc.RootElement;
+            IEnumerable<JsonElement> items = root.ValueKind == JsonValueKind.Array ? (IEnumerable<JsonElement>)root.EnumerateArray() : new[] { root };
+            foreach (var it in items)
+            {
+                var n = it.TryGetProperty("Name", out var nv) ? nv.GetString() ?? "" : "";
+                var id = it.TryGetProperty("AppID", out var iv) ? iv.GetString() ?? "" : "";
+                if (n.Length > 0 && id.Length > 0) list.Add((n, id));
+            }
+        }
+        catch { }
+        _startApps = list;
+        return list;
+    }
+
+    static int Score(string candidate, string query)
+    {
+        var c = Norm(candidate);
+        var q = Norm(query);
+        if (c == q) return 100;
+        if (c.StartsWith(q)) return 80;
+        if (c.Contains(q)) return 60;
+        var tokens = q.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (tokens.Length > 1 && tokens.All(c.Contains)) return 40;
+        return 0;
+    }
+
+    static IEnumerable<string> DesktopShortcuts()
+    {
+        var roots = new[]
+        {
+            Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
+            Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory)
+        };
+        foreach (var r in roots.Where(Directory.Exists))
+        {
+            IEnumerable<string> files;
+            try { files = Directory.EnumerateFiles(r); } catch { continue; }
+            foreach (var f in files) yield return f;
+        }
+    }
+
+    static async Task<string> OpenAppAsync(string name)
     {
         if (name.Length == 0) return "Hangi uygulama?";
         if (Known.TryGetValue(name, out var k)) { Shell(k); return $"{name} açıldı."; }
-        var q = Norm(name);
-        var roots = new[]
+
+        // 1) Başlat menüsündeki uygulamalar (Store dahil)
+        var apps = await StartAppsAsync();
+        var best = apps.Select(a => (a.name, a.id, s: Score(a.name, name))).Where(x => x.s > 0)
+                       .OrderByDescending(x => x.s).ThenBy(x => x.name.Length).FirstOrDefault();
+        if (best.name != null)
         {
-            Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms),
-            Environment.GetFolderPath(Environment.SpecialFolder.Programs)
-        };
-        string? best = null;
+            Process.Start(new ProcessStartInfo("explorer.exe", "shell:AppsFolder\\" + best.id) { UseShellExecute = true });
+            return best.name + " açıldı.";
+        }
+
+        // 2) Masaüstü kısayolları (oyunlar, FiveM, Riot gibi)
+        var desk = DesktopShortcuts().Select(f => (f, s: Score(Path.GetFileNameWithoutExtension(f), name))).Where(x => x.s > 0)
+                                     .OrderByDescending(x => x.s).FirstOrDefault();
+        if (desk.f != null) { Shell(desk.f); return Path.GetFileNameWithoutExtension(desk.f) + " açıldı."; }
+
+        // 3) Başlat menüsü kısayol dosyaları
+        var q = Norm(name);
+        var roots = new[] { Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms), Environment.GetFolderPath(Environment.SpecialFolder.Programs) };
+        string? lnk = null;
         foreach (var r in roots.Where(Directory.Exists))
         {
             try
@@ -332,14 +413,55 @@ public sealed class ToolRunner
                 foreach (var f in Directory.EnumerateFiles(r, "*.lnk", SearchOption.AllDirectories))
                 {
                     var n = Norm(Path.GetFileNameWithoutExtension(f));
-                    if (n.Contains(q) && (best is null || n.Length < Norm(Path.GetFileNameWithoutExtension(best)).Length)) best = f;
+                    if (n.Contains(q) && (lnk is null || n.Length < Norm(Path.GetFileNameWithoutExtension(lnk)).Length)) lnk = f;
                 }
             }
             catch { }
         }
-        if (best != null) { Shell(best); return Path.GetFileNameWithoutExtension(best) + " açıldı."; }
+        if (lnk != null) { Shell(lnk); return Path.GetFileNameWithoutExtension(lnk) + " açıldı."; }
+
         try { Shell(name); return $"{name} açılmaya çalışıldı."; }
-        catch { return $"'{name}' adında bir uygulama bulamadım."; }
+        catch
+        {
+            var near = apps.Where(a => Norm(a.name).Contains(q.Length >= 3 ? q[..3] : q)).Select(a => a.name).Take(6).ToList();
+            return $"'{name}' adında bir uygulama bulamadım." + (near.Count > 0 ? " Benzer olanlar: " + string.Join(", ", near) : "");
+        }
+    }
+
+    static async Task<string> ListAppsAsync(string query)
+    {
+        var apps = await StartAppsAsync();
+        var q = Norm(query);
+        var names = apps.Select(a => a.name).Distinct().Where(n => q.Length == 0 || Norm(n).Contains(q)).OrderBy(n => n).Take(60).ToList();
+        return names.Count == 0 ? "Eşleşen uygulama bulunamadı." : string.Join(", ", names);
+    }
+
+    static string ListWindows()
+    {
+        var l = Process.GetProcesses()
+            .Where(p => { try { return p.MainWindowHandle != IntPtr.Zero && p.MainWindowTitle.Length > 0 && p.Id != Environment.ProcessId; } catch { return false; } })
+            .Select(p => $"{p.ProcessName}: {p.MainWindowTitle}").Take(30).ToList();
+        return l.Count == 0 ? "Açık pencere görünmüyor." : string.Join("\n", l);
+    }
+
+    static string ListDesktop()
+    {
+        var names = new List<string>();
+        foreach (var r in new[] { Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory) }.Where(Directory.Exists))
+        {
+            try
+            {
+                foreach (var e in Directory.EnumerateFileSystemEntries(r))
+                {
+                    var n = Path.GetFileName(e);
+                    if (n.Equals("desktop.ini", StringComparison.OrdinalIgnoreCase)) continue;
+                    var ext = Path.GetExtension(n).ToLowerInvariant();
+                    names.Add(ext is ".lnk" or ".url" ? Path.GetFileNameWithoutExtension(n) : n);
+                }
+            }
+            catch { }
+        }
+        return names.Count == 0 ? "Masaüstü boş görünüyor." : string.Join(", ", names.Distinct().Take(80));
     }
 
     async Task<string> CloseAppAsync(string name)

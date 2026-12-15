@@ -107,18 +107,31 @@ public partial class MainWindow
         return Task.CompletedTask;
     }
 
-    Task<byte[]?> CaptureScreenAsync() => Task.Run<byte[]?>(() =>
+    async Task<byte[]?> CaptureScreenAsync()
     {
-        var b = System.Windows.Forms.Screen.PrimaryScreen?.Bounds ?? new System.Drawing.Rectangle(0, 0, 1920, 1080);
-        using var bmp = new System.Drawing.Bitmap(b.Width, b.Height);
-        using (var g = System.Drawing.Graphics.FromImage(bmp)) g.CopyFromScreen(b.X, b.Y, 0, 0, b.Size);
-        int w = Math.Min(1600, b.Width);
-        int h = Math.Max(1, b.Height * w / b.Width);
-        using var small = new System.Drawing.Bitmap(bmp, w, h);
-        using var ms = new MemoryStream();
-        small.Save(ms, System.Drawing.Imaging.ImageFormat.Jpeg);
-        return ms.ToArray();
-    });
+        // Aria'nın kendi penceresi görüntüye girmesin
+        bool wasVisible = IsVisible;
+        if (wasVisible) { Hide(); await Task.Delay(400); }
+        try
+        {
+            return await Task.Run<byte[]?>(() =>
+            {
+                var b = System.Windows.Forms.Screen.PrimaryScreen?.Bounds ?? new System.Drawing.Rectangle(0, 0, 1920, 1080);
+                using var bmp = new System.Drawing.Bitmap(b.Width, b.Height);
+                using (var g = System.Drawing.Graphics.FromImage(bmp)) g.CopyFromScreen(b.X, b.Y, 0, 0, b.Size);
+                int w = Math.Min(1600, b.Width);
+                int h = Math.Max(1, b.Height * w / b.Width);
+                using var small = new System.Drawing.Bitmap(bmp, w, h);
+                using var ms = new MemoryStream();
+                small.Save(ms, System.Drawing.Imaging.ImageFormat.Jpeg);
+                return ms.ToArray();
+            });
+        }
+        finally
+        {
+            if (wasVisible) Show();
+        }
+    }
 
     // ---------------- seslendirme (parça parça, ilk cümle hemen) ----------------
     static List<string> Chunks(string text)
