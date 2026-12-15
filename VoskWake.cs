@@ -16,6 +16,8 @@ public interface IWake : IDisposable
     /// <summary>Duyulan her cümle (hata ayıklama için).</summary>
     event Action<string>? Heard;
     string? Error { get; }
+    double Level { get; }
+    string Engine { get; }
     void Resume();
     void Pause();
 }
@@ -40,6 +42,8 @@ public sealed class VoskWakeService : IWake
     public event Action<string>? Wake;
     public event Action<string>? Heard;
     public string? Error { get; private set; }
+    public double Level { get; private set; }
+    public string Engine => "Vosk (Türkçe, yerel)";
 
     public async Task<bool> InitAsync(Action<string> status)
     {
@@ -121,6 +125,7 @@ public sealed class VoskWakeService : IWake
         int n = e.BytesRecorded / 2;
         for (int i = 0; i < n; i++) { short v = BitConverter.ToInt16(e.Buffer, i * 2); sum += (double)v * v; }
         double rms = n > 0 ? Math.Sqrt(sum / n) : 0;
+        Level = rms;
         bool loud = rms > Math.Max(450, _floor * 3);
         if (!loud) _floor = _floor * 0.98 + rms * 0.02;
         if (loud) _hang = 10;

@@ -391,9 +391,12 @@ public partial class MainWindow : Window
 
     // ---- Mikrofon, "Aria" uyanma kelimesi ----
     DispatcherTimer? _heardTimer;
+    string? _wakeError;
+    string _lastHeard = "";
 
     void ShowHeard(string t)
     {
+        _lastHeard = t;
         HeardText.Text = "Duydum: " + t;
         _heardTimer ??= new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
         _heardTimer.Stop();
@@ -402,12 +405,12 @@ public partial class MainWindow : Window
         _heardTimer.Start();
     }
 
-    void ClearHeard(object? s, EventArgs e) { HeardText.Text = ""; _heardTimer?.Stop(); }
+    void ClearHeard(object? s, EventArgs e) { HeardText.Text = _wake != null && _wakeOn ? "Aria dinliyor" : ""; _heardTimer?.Stop(); }
 
     async Task StartWakeAsync()
     {
         if (!_wakeOn) return;
-        if (!EnsureMicAccess()) return;
+        if (!EnsureMicAccess()) { _wakeError = "Mikrofon izni kapalı ya da mikrofon bulunamadı."; return; }
         if (_wake is null)
         {
             IWake? w = null;
@@ -424,6 +427,7 @@ public partial class MainWindow : Window
             StatusText.Text = "Sistem Çevrimiçi";
             if (w is null)
             {
+                _wakeError = err1;
                 ReplyText.Text = "Arka planda dinleme açılamadı: " + err1 + " Mikrofon düğmesi yine çalışır.";
                 return;
             }
@@ -432,6 +436,8 @@ public partial class MainWindow : Window
             _wake = w;
         }
         _wake.Resume();
+        _wakeError = null;
+        HeardText.Text = "Aria dinliyor";
     }
 
     async Task OnWakeAsync(string cmd)

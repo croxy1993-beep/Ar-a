@@ -184,6 +184,7 @@ public partial class MainWindow
             Stores.Reminders.Mutate(l => { foreach (var r in l) if (!r.Done && r.Due <= now) r.Done = true; });
             foreach (var r in due) _ = NotifyAsync("Hatırlatma: " + r.Text, !_gameMode);
         }
+        if (PageSettings.Visibility == Visibility.Visible && TabMikrofon.Visibility == Visibility.Visible) UpdateWakeStatus();
         if (tick % 2 == 0 && _clipWatch && !_gameMode) CheckClipboard();
         if (tick % 3 == 0) CheckGameMode();
         if (tick % 60 == 5) Watchdog();
@@ -410,6 +411,15 @@ public partial class MainWindow
         VersionText.Text = "Sürüm " + Updater.Current;
         _loadingVoices = false;
         RefreshPrivacy();
+    }
+
+    void UpdateWakeStatus()
+    {
+        if (!_wakeOn) { WakeStatus.Text = "Kapalı. Yukarıdaki 'Mikrofon Etkinleştir' düğmesini aç."; LevelBar.Width = 0; return; }
+        if (_wake is null) { WakeStatus.Text = "Başlatılamadı: " + (_wakeError ?? "başlatılıyor…"); LevelBar.Width = 0; return; }
+        WakeStatus.Text = $"Motor: {_wake.Engine} · dinliyor";
+        LevelBar.Width = Math.Clamp(_wake.Level / 4000.0, 0, 1) * 300;
+        HeardLast.Text = _lastHeard.Length == 0 ? "Henüz bir şey duymadım." : "Son duyduğum: " + _lastHeard;
     }
 
     void RefreshPrivacy()

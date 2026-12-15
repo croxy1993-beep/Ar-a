@@ -26,6 +26,8 @@ public sealed class SapiWakeService : IWake
     public event Action<string>? Wake;
     public event Action<string>? Heard;
     public string? Error { get; private set; }
+    public double Level => 0;
+    public string Engine => "Windows tanıma (yedek)";
 
     public bool Init()
     {
