@@ -348,21 +348,37 @@ public partial class MainWindow : Window
         {
             StatusText.Text = "Konuşuyor";
             SetState(AriaState.Speaking);
-            bool useLocal = Prefs.Get("engine") == "windows" || _ttsModel is null || DateTime.Now < _ttsCooldown;
-            if (!useLocal)
+            string engine = Prefs.Get("engine") ?? "gemini";
+            string piperVoice = Prefs.Get("pipervoice") ?? PiperVoice.Voices[0];
+            bool done = false;
+
+            if (engine == "gemini" && _ttsModel != null && DateTime.Now >= _ttsCooldown)
             {
-                try { await SpeakChunksAsync(text, maxChars); }
+                try
+                {
+                    await SpeakChunksAsync(text, maxChars, t => _gemini!.SynthesizeAsync(t, _ttsModel!, _voice, _style));
+                    done = true;
+                }
                 catch (Exception ex)
                 {
-                    // Kota dolduysa bir süre Windows sesine geç, hata metnini ekrana yığma.
                     _lastTtsError = ex.Message + (GeminiClient.LastRawError.Length > 0 ? " | " + GeminiClient.LastRawError : "");
                     ActionLog.Add("gemini ses hatası: " + _lastTtsError);
                     _ttsCooldown = DateTime.Now.AddMinutes(ex.Message.Contains("kota") ? 10 : 2);
-                    useLocal = true;
-                    StatusText.Text = "Gemini sesi kullanılamadı, Windows sesi";
                 }
             }
-            if (useLocal) await LocalVoice.SpeakAsync(text.Length > maxChars ? text[..maxChars] : text);
+
+            // Aria'nın yerel sesi (kurulduysa): kotasız
+            if (!done && engine != "windows" && PiperVoice.Installed(piperVoice))
+            {
+                try
+                {
+                    await SpeakChunksAsync(text, maxChars, t => PiperVoice.SynthAsync(t, piperVoice));
+                    done = true;
+                }
+                catch (Exception ex) { ActionLog.Add("yerel ses hatası: " + ex.Message); }
+            }
+
+            if (!done) await LocalVoice.SpeakAsync(text.Length > maxChars ? text[..maxChars] : text);
         }
         catch (Exception ex)
         {
@@ -372,7 +388,7 @@ public partial class MainWindow : Window
         finally
         {
             SetState(AriaState.Idle);
-            if (StatusText.Text is "Konuşuyor" or "Gemini sesi kullanılamadı, Windows sesi") StatusText.Text = "Sistem Çevrimiçi";
+            if (StatusText.Text == "Konuşuyor") StatusText.Text = "Sistem Çevrimiçi";
             if (_wakeOn) _wake?.Resume();
         }
     }

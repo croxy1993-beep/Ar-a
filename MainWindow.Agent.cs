@@ -152,9 +152,8 @@ public partial class MainWindow
         return res;
     }
 
-    async Task SpeakChunksAsync(string text, int maxChars)
+    async Task SpeakChunksAsync(string text, int maxChars, Func<string, Task<byte[]>> synth)
     {
-        if (_gemini is null || _ttsModel is null) return;
         if (text.Length > maxChars) text = text[..maxChars];
         var chunks = Chunks(text);
         if (chunks.Count == 0) return;
@@ -162,11 +161,11 @@ public partial class MainWindow
         try
         {
             _stopSpeak = false;
-            var next = _gemini.SynthesizeAsync(chunks[0], _ttsModel, _voice, _style);
+            var next = synth(chunks[0]);
             for (int i = 0; i < chunks.Count; i++)
             {
                 var wav = await next;
-                if (i + 1 < chunks.Count) next = _gemini.SynthesizeAsync(chunks[i + 1], _ttsModel, _voice, _style);
+                if (i + 1 < chunks.Count) next = synth(chunks[i + 1]);
                 if (_stopSpeak) break;
                 await Task.Run(() =>
                 {
@@ -410,8 +409,13 @@ public partial class MainWindow
     void RefreshSettings()
     {
         _loadingVoices = true;
-        EngineWindows.IsChecked = Prefs.Get("engine") == "windows";
-        EngineGemini.IsChecked = !EngineWindows.IsChecked;
+        var eng = Prefs.Get("engine") ?? "gemini";
+        EngineWindows.IsChecked = eng == "windows";
+        EnginePiper.IsChecked = eng == "piper";
+        EngineGemini.IsChecked = eng != "windows" && eng != "piper";
+        PiperList.ItemsSource = PiperVoice.Voices;
+        PiperList.SelectedItem = Prefs.Get("pipervoice") ?? PiperVoice.Voices[0];
+        PiperStatus.Text = PiperVoice.Installed(Prefs.Get("pipervoice") ?? PiperVoice.Voices[0]) ? "Yerel ses kurulu." : "Yerel ses henüz kurulu değil. 'Kur ve test et' düğmesine bas.";
         PersonaList.ItemsSource = PromptBuilder.Personas;
         PersonaList.SelectedItem = Prefs.Get("persona") ?? "Dengeli";
         ContinuousCheck.IsChecked = _continuous;
@@ -477,10 +481,38 @@ public partial class MainWindow
         finally { if (_wakeOn) _wake?.Resume(); }
     }
 
+    void OnPiperVoicePicked(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (_loadingVoices || PiperList.SelectedItem is not string v) return;
+        Prefs.Set("pipervoice", v);
+        PiperStatus.Text = PiperVoice.Installed(v) ? "Yerel ses kurulu." : "Bu ses henüz kurulu değil. 'Kur ve test et' düğmesine bas.";
+    }
+
+    async void OnPiperTest(object sender, RoutedEventArgs e)
+    {
+        var v = Prefs.Get("pipervoice") ?? PiperVoice.Voices[0];
+        _wake?.Pause();
+        try
+        {
+            await PiperVoice.EnsureAsync(v, s => Dispatcher.Invoke(() => PiperStatus.Text = s));
+            PiperStatus.Text = "Çalınıyor…";
+            var wav = await PiperVoice.SynthAsync("Merhaba, ben Aria. Yerel sesimle konuşuyorum, kota derdim yok.", v);
+            await Task.Run(() =>
+            {
+                using var ms = new MemoryStream(wav);
+                using var p = new System.Media.SoundPlayer(ms);
+                p.PlaySync();
+            });
+            PiperStatus.Text = "Yerel ses çalışıyor.";
+        }
+        catch (Exception ex) { PiperStatus.Text = "Hata: " + ex.Message; }
+        finally { if (_wakeOn) _wake?.Resume(); }
+    }
+
     void OnEnginePicked(object sender, RoutedEventArgs e)
     {
         if (_loadingVoices) return;
-        Prefs.Set("engine", EngineWindows.IsChecked == true ? "windows" : "gemini");
+        Prefs.Set("engine", EngineWindows.IsChecked == true ? "windows" : EnginePiper.IsChecked == true ? "piper" : "gemini");
         _ttsCooldown = DateTime.MinValue;
     }
 
