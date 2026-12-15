@@ -124,6 +124,7 @@ public sealed class GeminiClient
             var json = await res.Content.ReadAsStringAsync();
             if (!res.IsSuccessStatusCode)
             {
+                LastRawError = $"{(int)res.StatusCode}: {(json.Length > 300 ? json[..300] : json)}";
                 lastError = Friendly((int)res.StatusCode, json);
                 continue;
             }
@@ -202,6 +203,8 @@ public sealed class GeminiClient
         }
         catch { return ("", text); }
     }
+
+    public static string LastRawError = "";
 
     public static string Friendly(int code, string json) => code switch
     {

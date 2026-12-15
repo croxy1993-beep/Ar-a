@@ -136,6 +136,7 @@ public partial class MainWindow
     // ---------------- seslendirme (parça parça, ilk cümle hemen) ----------------
     static List<string> Chunks(string text)
     {
+        if (text.Trim().Length <= 450) return new List<string> { text.Trim() }; // tek istek = daha az kota
         var res = new List<string>();
         var cur = new StringBuilder();
         foreach (var s0 in Regex.Split(text.Trim(), @"(?<=[\.\!\?…])\s+|\n+"))
@@ -420,6 +421,9 @@ public partial class MainWindow
         TopmostCheck.IsChecked = Topmost;
         GameCheck.IsChecked = _gameMode;
         ApiStatus.Text = "";
+        TtsList.ItemsSource = _ttsModels;
+        TtsList.SelectedItem = _ttsModel;
+        TtsStatus.Text = _lastTtsError.Length > 0 ? "Son Gemini ses hatası: " + _lastTtsError : "Model: " + (_ttsModel ?? "bulunamadı");
         MemoryList.ItemsSource = Stores.Memory.All();
         VersionText.Text = "Sürüm " + Updater.Current;
         _loadingVoices = false;
@@ -437,6 +441,41 @@ public partial class MainWindow
 
     void RefreshPrivacy()
         => PrivacyInfo.Text = $"Kayıtlı: {Stores.Memory.Count} hafıza notu, {Stores.Chat.Count} sohbet satırı, {Stores.Clips.Count} pano kaydı. Hepsi sadece bu bilgisayarda durur.";
+
+    void OnTtsPicked(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (_loadingVoices || TtsList.SelectedItem is not string m) return;
+        _ttsModel = m;
+        Prefs.Set("ttsmodel", m);
+        _ttsCooldown = DateTime.MinValue;
+        TtsStatus.Text = "Model: " + m;
+    }
+
+    async void OnTtsTest(object sender, RoutedEventArgs e)
+    {
+        if (_gemini is null || _ttsModel is null) { TtsStatus.Text = "Ses modeli bulunamadı."; return; }
+        TtsStatus.Text = "Deneniyor…";
+        _ttsCooldown = DateTime.MinValue;
+        _wake?.Pause();
+        try
+        {
+            var wav = await _gemini.SynthesizeAsync("Merhaba, ben Aria. Gemini sesiyle konuşuyorum.", _ttsModel, _voice, _style);
+            TtsStatus.Text = "Çalışıyor, çalınıyor…";
+            await Task.Run(() =>
+            {
+                using var ms = new MemoryStream(wav);
+                using var p = new System.Media.SoundPlayer(ms);
+                p.PlaySync();
+            });
+            _lastTtsError = "";
+            TtsStatus.Text = "Gemini sesi çalışıyor. Model: " + _ttsModel;
+        }
+        catch (Exception ex)
+        {
+            TtsStatus.Text = "Hata: " + ex.Message + (GeminiClient.LastRawError.Length > 0 ? "\n" + GeminiClient.LastRawError : "");
+        }
+        finally { if (_wakeOn) _wake?.Resume(); }
+    }
 
     void OnEnginePicked(object sender, RoutedEventArgs e)
     {

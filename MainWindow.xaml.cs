@@ -186,7 +186,13 @@ public partial class MainWindow : Window
             ModelList.SelectedItem = _gemini.Model;
             _gemini.Fallbacks = names.Where(n => n != _gemini.Model && n.Contains("flash")).Take(3).ToList();
             _loadingModels = false;
-            try { _ttsModel = GeminiClient.PickTts(await _gemini.ListTtsModelsAsync()); } catch { _ttsModel = null; }
+            try
+            {
+                _ttsModels = await _gemini.ListTtsModelsAsync();
+                var savedTts = ConfigStore.Get("ttsmodel");
+                _ttsModel = savedTts != null && _ttsModels.Contains(savedTts) ? savedTts : GeminiClient.PickTts(_ttsModels);
+            }
+            catch { _ttsModel = null; }
             ModelLabel.Text = _gemini.Model ?? "Model yok";
             StatusText.Text = "Sistem Çevrimiçi";
             ReplyText.Text = _gemini.Model is null
@@ -330,6 +336,8 @@ public partial class MainWindow : Window
     }
 
     DateTime _ttsCooldown = DateTime.MinValue;
+    string _lastTtsError = "";
+    List<string> _ttsModels = new();
     bool _micAsked;
 
     async Task SpeakAsync(string text, bool force = false, int maxChars = 1500)
@@ -347,6 +355,8 @@ public partial class MainWindow : Window
                 catch (Exception ex)
                 {
                     // Kota dolduysa bir süre Windows sesine geç, hata metnini ekrana yığma.
+                    _lastTtsError = ex.Message + (GeminiClient.LastRawError.Length > 0 ? " | " + GeminiClient.LastRawError : "");
+                    ActionLog.Add("gemini ses hatası: " + _lastTtsError);
                     _ttsCooldown = DateTime.Now.AddMinutes(ex.Message.Contains("kota") ? 10 : 2);
                     useLocal = true;
                     StatusText.Text = "Gemini sesi kullanılamadı, Windows sesi";
