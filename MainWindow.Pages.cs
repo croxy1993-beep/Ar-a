@@ -1,7 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
+using System.Windows.Media.Animation;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Net.NetworkInformation;
 using System.Windows;
 using System.Windows.Controls;
@@ -13,7 +16,7 @@ namespace Aria;
 /// <summary>Sayfalar: Ana Sayfa, Asistan, Sistem, Ayarlar, Hakkında.</summary>
 public partial class MainWindow
 {
-    enum PageId { Home, Assistant, SystemInfo, Settings, About }
+    enum PageId { Home, Assistant, SystemInfo, Plugins, Settings, About }
     PageId _page = PageId.Home;
     long _lastRx, _lastTx;
     DateTime _lastNet = DateTime.MinValue;
@@ -25,12 +28,25 @@ public partial class MainWindow
     void ShowPage(PageId p)
     {
         _page = p;
-        PageAssistant.Visibility = p == PageId.Assistant ? Visibility.Visible : Visibility.Collapsed;
-        PageSystem.Visibility = p == PageId.SystemInfo ? Visibility.Visible : Visibility.Collapsed;
-        PageSettings.Visibility = p == PageId.Settings ? Visibility.Visible : Visibility.Collapsed;
-        PageAbout.Visibility = p == PageId.About ? Visibility.Visible : Visibility.Collapsed;
+        var pages = new (Border page, PageId id)[]
+        {
+            (PageHome, PageId.Home), (PageAssistant, PageId.Assistant), (PageSystem, PageId.SystemInfo),
+            (PagePlugins, PageId.Plugins), (PageSettings, PageId.Settings), (PageAbout, PageId.About)
+        };
+        foreach (var (page, id) in pages)
+        {
+            if (id == p)
+            {
+                if (page.Visibility != Visibility.Visible)
+                {
+                    page.Visibility = Visibility.Visible;
+                    page.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(240)));
+                }
+            }
+            else page.Visibility = Visibility.Collapsed;
+        }
 
-        var navs = new[] { (NavHome, PageId.Home), (NavAssistant, PageId.Assistant), (NavSystem, PageId.SystemInfo), (NavSettings, PageId.Settings), (NavAbout, PageId.About) };
+        var navs = new[] { (NavHome, PageId.Home), (NavAssistant, PageId.Assistant), (NavSystem, PageId.SystemInfo), (NavPlugins, PageId.Plugins), (NavSettings, PageId.Settings), (NavAbout, PageId.About) };
         foreach (var (btn, id) in navs)
         {
             btn.Background = id == p ? Hex("#403D8BFF") : Brushes.Transparent;
@@ -40,6 +56,8 @@ public partial class MainWindow
         switch (p)
         {
             case PageId.Assistant: RefreshChat(); break;
+            case PageId.Plugins: RefreshPlugins(); break;
+            case PageId.Home: RefreshLogs(); break;
             case PageId.SystemInfo: LoadSysInfo(); break;
             case PageId.Settings:
                 RefreshSettings();
@@ -59,6 +77,7 @@ public partial class MainWindow
     void OnNavSystem(object sender, RoutedEventArgs e) => ShowPage(PageId.SystemInfo);
     void OnNavSettings(object sender, RoutedEventArgs e) => ShowPage(PageId.Settings);
     void OnNavAbout(object sender, RoutedEventArgs e) => ShowPage(PageId.About);
+    void OnNavPlugins(object sender, RoutedEventArgs e) => ShowPage(PageId.Plugins);
     void OnTaskMgr(object sender, RoutedEventArgs e) => Open("taskmgr");
 
     // ---- Ayarlar sekmeleri ----
@@ -210,5 +229,101 @@ public partial class MainWindow
 
         var ts = TimeSpan.FromMilliseconds(Environment.TickCount64);
         Uptime.Text = $"{ts.Days} gün, {ts.Hours} saat, {ts.Minutes} dakika";
+    }
+
+    // ---- Ana sayfa ----
+    sealed class LogRow
+    {
+        public string Time { get; set; } = "";
+        public string Text { get; set; } = "";
+    }
+
+    int _homeTick;
+
+    double DiskPercent()
+    {
+        try
+        {
+            var d = new DriveInfo(Path.GetPathRoot(Environment.SystemDirectory)!);
+            return 100.0 * (d.TotalSize - d.AvailableFreeSpace) / d.TotalSize;
+        }
+        catch { return 0; }
+    }
+
+    void UpdateHome(double cpu)
+    {
+        if (PageHome.Visibility != Visibility.Visible) return;
+        var (ramPct, used, total) = SystemStats.Ram();
+        double gpu = TempService.GpuLoad ?? 0;
+        double disk = DiskPercent();
+
+        HRingCpu.Value = cpu; HTxtCpu.Text = $"%{cpu:0}"; HSparkCpu.Add(cpu);
+        HRingRam.Value = ramPct; HTxtRam.Text = $"%{ramPct}"; HSparkRam.Add(ramPct);
+        HRingGpu.Value = gpu; HTxtGpu.Text = $"%{gpu:0}"; HSparkGpu.Add(gpu);
+        HRingDisk.Value = disk; HTxtDisk.Text = $"%{disk:0}"; HSparkDisk.Add(disk);
+
+        double score = Math.Clamp(100 - (cpu * 0.40 + ramPct * 0.35 + disk * 0.15 + gpu * 0.10), 0, 100);
+        ScoreRing.Value = score;
+        ScoreText.Text = $"%{score:0}";
+
+        HomeCpuTemp.Text = TempService.LastCpu is { } c ? $"{c:0}°C" : "—";
+        HomeGpuTemp.Text = TempService.LastGpu is { } g ? $"{g:0}°C" : "—";
+        HomeRam.Text = $"{used:0.0} GB / {total:0.0} GB";
+        HomeDisk.Text = $"%{disk:0} dolu";
+        HomeNet.Text = $"{NetText.Text} · {PingText.Text}";
+
+        if (++_homeTick % 5 == 1) RefreshLogs();
+    }
+
+    void RefreshLogs()
+    {
+        var rows = new List<LogRow>();
+        foreach (var l in ActionLog.Tail(6).Split('\n', StringSplitOptions.RemoveEmptyEntries).Reverse())
+        {
+            if (l.Length >= 22 && char.IsDigit(l[0])) rows.Add(new LogRow { Time = l.Substring(11, 5), Text = l[21..].Trim() });
+            else rows.Add(new LogRow { Time = "", Text = l });
+        }
+        LogList.ItemsSource = rows;
+    }
+
+    static (long bytes, int count) CleanTemp()
+    {
+        long bytes = 0; int count = 0;
+        try
+        {
+            var opt = new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true };
+            foreach (var f in Directory.EnumerateFiles(Path.GetTempPath(), "*", opt))
+            {
+                try
+                {
+                    var fi = new FileInfo(f);
+                    if (fi.LastWriteTime < DateTime.Now.AddDays(-1) && !fi.Name.StartsWith("aria-", StringComparison.OrdinalIgnoreCase))
+                    {
+                        long len = fi.Length;
+                        fi.Delete();
+                        bytes += len; count++;
+                    }
+                }
+                catch { }
+            }
+        }
+        catch { }
+        return (bytes, count);
+    }
+
+    async void OnOptimize(object sender, RoutedEventArgs e)
+    {
+        if (MessageBox.Show("Bir günden eski geçici dosyalar silinsin ve en çok bellek kullanan programlar listelensin mi?\n(Hiçbir program kapatılmaz.)",
+                "Aria · Sistemi Optimize Et", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        ReplyText.Text = "Optimize ediliyor…";
+        var (bytes, count) = await Task.Run(CleanTemp);
+        var top = Process.GetProcesses()
+            .OrderByDescending(p => { try { return p.WorkingSet64; } catch { return 0L; } })
+            .Take(3)
+            .Select(p => { try { return $"{p.ProcessName} ({p.WorkingSet64 / 1048576} MB)"; } catch { return p.ProcessName; } });
+        var msg = $"{count} geçici dosya silindi, {bytes / 1048576.0:0.#} MB yer açıldı. En çok bellek kullananlar: {string.Join(", ", top)}.";
+        ReplyText.Text = msg;
+        ActionLog.Add("Sistem optimizasyonu: " + msg);
+        RefreshLogs();
     }
 }

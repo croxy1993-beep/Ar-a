@@ -74,6 +74,7 @@ public partial class MainWindow : Window
             PerfText.Text = $"%{cpu:0}";
             Spark.Add(cpu);
             UpdateSystemPage(cpu);
+            UpdateHome(cpu);
             var (_, used, total) = SystemStats.Ram();
             RamVal.Text = $"{used:0.0} GB / {total:0.0} GB";
             if (tick % 10 == 1) UpdateDisk();

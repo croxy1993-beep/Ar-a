@@ -98,6 +98,7 @@ public class RoutineItem { public string Name { get; set; } = ""; public string 
 public class JournalItem { public DateTime Date { get; set; } public string Note { get; set; } = ""; }
 public class WatchItem { public string Id { get; set; } = ""; public string Query { get; set; } = ""; public string Condition { get; set; } = ""; public DateTime LastCheck { get; set; } }
 public class ClipItem { public DateTime Time { get; set; } public string Text { get; set; } = ""; }
+public class PluginItem { public string Id { get; set; } = ""; public string Name { get; set; } = ""; public string Path { get; set; } = ""; public string Args { get; set; } = ""; public bool IsAppId { get; set; } public bool AutoStart { get; set; } public bool CloseOnEnd { get; set; } }
 public class ChatItem { public DateTime Time { get; set; } public string Role { get; set; } = ""; public string Text { get; set; } = ""; }
 
 public static class Stores
@@ -109,6 +110,7 @@ public static class Stores
     public static readonly JsonStore<WatchItem> Watches = new("watches.json");
     public static readonly JsonStore<ClipItem> Clips = new("clips.json");
     public static readonly JsonStore<ChatItem> Chat = new("history.json");
+    public static readonly JsonStore<PluginItem> Plugins = new("plugins.json");
     public static string NewId() => Guid.NewGuid().ToString("N")[..6];
 }
 

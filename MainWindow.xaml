@@ -189,11 +189,12 @@
         <Viewbox Stretch="UniformToFill" ClipToBounds="True">
             <Grid Width="1672" Height="941">
                 <Image Source="Assets/bg.jpg"/>
-                <Canvas>
+                <Canvas Visibility="Collapsed">
                     <local:CoreGlow x:Name="Glow" Width="130" Height="130" Canvas.Left="773" Canvas.Top="475"/>
                 </Canvas>
             </Grid>
         </Viewbox>
+        <local:StarField/>
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="84"/>
@@ -263,6 +264,12 @@
                         <TextBlock Text="Sistem"/>
                     </StackPanel>
                 </Button>
+                <Button x:Name="NavPlugins" Style="{StaticResource Nav}" Click="OnNavPlugins">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock FontFamily="{StaticResource Icons}" Text="&#xE71D;" Foreground="#6FB2FF" Width="26"/>
+                        <TextBlock Text="Eklentiler"/>
+                    </StackPanel>
+                </Button>
                 <Button x:Name="NavSettings" Style="{StaticResource Nav}" Click="OnNavSettings">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock FontFamily="{StaticResource Icons}" Text="&#xE713;" Foreground="#6FB2FF" Width="26"/>
@@ -277,8 +284,8 @@
                 </Button>
             </StackPanel>
 
-            <!-- Sol kartlar -->
-            <StackPanel Grid.Row="1" Grid.Column="1" Margin="8,0,10,0">
+            <!-- Sol kartlar (eski, gizli) -->
+            <StackPanel Grid.Row="1" Grid.Column="1" Margin="8,0,10,0" Visibility="Collapsed">
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
@@ -353,11 +360,6 @@
                 </Border>
             </StackPanel>
 
-            <Border Grid.Row="1" Grid.Column="2" VerticalAlignment="Bottom" HorizontalAlignment="Center" MaxWidth="640"
-                    Margin="20,0,20,6" Padding="18,10" CornerRadius="14" Background="#7A041029">
-                <TextBlock x:Name="ReplyText" Text="Aria'ya bir şey sor." FontSize="16" TextWrapping="Wrap" TextAlignment="Center" Foreground="#E3EEFF"/>
-            </Border>
-
             <!-- Sağ kartlar -->
             <StackPanel Grid.Row="1" Grid.Column="3" Margin="10,0,24,0">
                 <Border Style="{StaticResource Card}">
@@ -421,6 +423,171 @@
             </StackPanel>
 
             <!-- Sayfalar -->
+            <Border x:Name="PageHome" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Style="{StaticResource PageBox}" Visibility="Visible" Margin="8,0,10,8" Padding="16,14" Background="#88030816">
+                <Grid>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                    <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="270"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <Border Style="{StaticResource Card}" Margin="0,0,12,0">
+                            <StackPanel HorizontalAlignment="Center">
+                                <Grid Width="150" Height="150">
+                                    <local:RingGauge x:Name="ScoreRing"/>
+                                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                        <TextBlock x:Name="ScoreText" Text="%0" FontSize="32" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                                        <TextBlock Text="Performans Skoru" Style="{StaticResource Dim}" HorizontalAlignment="Center"/>
+                                    </StackPanel>
+                                </Grid>
+                                <Button Content="Sistemi Optimize Et" Style="{StaticResource Pill}" Height="36" Margin="0,10,0,0" Click="OnOptimize"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="1" Style="{StaticResource Card}" Margin="0">
+                            <StackPanel>
+                                <TextBlock Text="Sistem Durumu" Style="{StaticResource CardTitle}" Margin="0,0,0,10"/>
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="90"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                                    <TextBlock Text="CPU" Style="{StaticResource Dim}" Margin="0,4"/><TextBlock x:Name="HomeCpuTemp" Grid.Column="1" Text="—" Margin="0,4"/>
+                                    <TextBlock Grid.Row="1" Text="GPU" Style="{StaticResource Dim}" Margin="0,4"/><TextBlock x:Name="HomeGpuTemp" Grid.Row="1" Grid.Column="1" Text="—" Margin="0,4"/>
+                                    <TextBlock Grid.Row="2" Text="RAM" Style="{StaticResource Dim}" Margin="0,4"/><TextBlock x:Name="HomeRam" Grid.Row="2" Grid.Column="1" Text="—" Margin="0,4"/>
+                                    <TextBlock Grid.Row="3" Text="Disk" Style="{StaticResource Dim}" Margin="0,4"/><TextBlock x:Name="HomeDisk" Grid.Row="3" Grid.Column="1" Text="—" Margin="0,4"/>
+                                    <TextBlock Grid.Row="4" Text="Ağ" Style="{StaticResource Dim}" Margin="0,4"/><TextBlock x:Name="HomeNet" Grid.Row="4" Grid.Column="1" Text="—" Margin="0,4"/>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                    <Grid Grid.Row="1" Margin="0,0,0,2">
+                        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                        <Border Style="{StaticResource Card}" Margin="0,0,10,0" Grid.Column="0" Padding="12,10">
+                        <StackPanel>
+                            <TextBlock Text="CPU" Style="{StaticResource Dim}"/>
+                            <Grid Height="58" Margin="0,4,0,0">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="58"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <Grid><local:RingGauge x:Name="HRingCpu"/><TextBlock x:Name="HTxtCpu" Text="%0" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Grid>
+                                <local:Sparkline x:Name="HSparkCpu" Grid.Column="1" Height="42" Margin="8,0,0,0" VerticalAlignment="Bottom"/>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}" Margin="0,0,10,0" Grid.Column="1" Padding="12,10">
+                        <StackPanel>
+                            <TextBlock Text="RAM" Style="{StaticResource Dim}"/>
+                            <Grid Height="58" Margin="0,4,0,0">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="58"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <Grid><local:RingGauge x:Name="HRingRam"/><TextBlock x:Name="HTxtRam" Text="%0" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Grid>
+                                <local:Sparkline x:Name="HSparkRam" Grid.Column="1" Height="42" Margin="8,0,0,0" VerticalAlignment="Bottom"/>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}" Margin="0,0,10,0" Grid.Column="2" Padding="12,10">
+                        <StackPanel>
+                            <TextBlock Text="GPU" Style="{StaticResource Dim}"/>
+                            <Grid Height="58" Margin="0,4,0,0">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="58"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <Grid><local:RingGauge x:Name="HRingGpu"/><TextBlock x:Name="HTxtGpu" Text="%0" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Grid>
+                                <local:Sparkline x:Name="HSparkGpu" Grid.Column="1" Height="42" Margin="8,0,0,0" VerticalAlignment="Bottom"/>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}" Margin="0,0,10,0" Grid.Column="3" Padding="12,10">
+                        <StackPanel>
+                            <TextBlock Text="Disk" Style="{StaticResource Dim}"/>
+                            <Grid Height="58" Margin="0,4,0,0">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="58"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <Grid><local:RingGauge x:Name="HRingDisk"/><TextBlock x:Name="HTxtDisk" Text="%0" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Grid>
+                                <local:Sparkline x:Name="HSparkDisk" Grid.Column="1" Height="42" Margin="8,0,0,0" VerticalAlignment="Bottom"/>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                    </Grid>
+                    <Border Grid.Row="2" Style="{StaticResource Card}" Margin="0,0,0,10">
+                        <Grid>
+                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                            <TextBlock Text="Kayıtlar" Style="{StaticResource CardTitle}" Margin="0,0,0,6"/>
+                            <ListBox x:Name="LogList" Grid.Row="1" Background="Transparent" BorderThickness="0" IsHitTestVisible="False" ScrollViewer.VerticalScrollBarVisibility="Hidden">
+                                <ListBox.ItemContainerStyle>
+                                    <Style TargetType="ListBoxItem">
+                                        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem"><ContentPresenter/></ControlTemplate></Setter.Value></Setter>
+                                    </Style>
+                                </ListBox.ItemContainerStyle>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="0,3">
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                            <Ellipse Width="8" Height="8" Fill="#5FD4FF" Margin="0,0,10,0"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding Text}" Foreground="#DCE8FF" FontSize="12.5" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Grid.Column="2" Text="{Binding Time}" Style="{StaticResource Dim}" Margin="12,0,0,0"/>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Grid>
+                    </Border>
+                    <Border Grid.Row="3" Padding="16,9" CornerRadius="12" Background="#66041029" BorderBrush="#403D7BFF" BorderThickness="1">
+                        <TextBlock x:Name="ReplyText" Text="Aria'ya bir şey sor." FontSize="15" TextWrapping="Wrap" Foreground="#E3EEFF" MaxHeight="64"/>
+                    </Border>
+                </Grid>
+            </Border>
+
+            <Border x:Name="PagePlugins" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Style="{StaticResource PageBox}">
+                <Grid>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                        <TextBlock FontFamily="{StaticResource Icons}" Text="&#xE71D;" FontSize="30" Foreground="#3D8BFF" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Eklentiler" FontSize="22" FontWeight="SemiBold"/>
+                            <TextBlock Text="Aria'ya bağladığın uygulamalar. Oyun açılınca otomatik çalışıp oyun bitince kapanabilirler." Style="{StaticResource Dim}"/>
+                        </StackPanel>
+                    </StackPanel>
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,12">
+                        <Button Content="Uygulama ekle" Style="{StaticResource Pill}" Height="36" Margin="0,0,10,0" Click="OnPluginPick"/>
+                        <Button Content=".exe dosyası seç" Style="{StaticResource Pill}" Height="36" Margin="0,0,10,0" Click="OnPluginBrowse"/>
+                        <Button Content="Marx'ı ekle" Style="{StaticResource Pill}" Height="36" Click="OnPluginMarx"/>
+                    </StackPanel>
+                    <Grid Grid.Row="2">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition x:Name="PickerCol" Width="0"/></Grid.ColumnDefinitions>
+                        <ListBox x:Name="PluginList" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem">
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem"><ContentPresenter/></ControlTemplate></Setter.Value></Setter>
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource Card}" Padding="14,10" Margin="0,0,0,8">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold"/>
+                                                <TextBlock Text="{Binding Path}" Style="{StaticResource Dim}" FontSize="11" TextTrimming="CharacterEllipsis" MaxWidth="420" HorizontalAlignment="Left"/>
+                                                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                                    <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding AutoStart, Mode=TwoWay}" Click="OnPluginFlag" Margin="0,0,8,0"/>
+                                                    <TextBlock Text="Oyun açılınca başlat" Style="{StaticResource Dim}" VerticalAlignment="Center" Margin="0,0,18,0"/>
+                                                    <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding CloseOnEnd, Mode=TwoWay}" Click="OnPluginFlag" Margin="0,0,8,0"/>
+                                                    <TextBlock Text="Oyun bitince kapat" Style="{StaticResource Dim}" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="12,0,0,0">
+                                                <Button Content="Başlat" Style="{StaticResource Pill}" Height="30" Margin="0,0,0,6" Tag="{Binding Id}" Click="OnPluginStart"/>
+                                                <Button Content="Kapat" Style="{StaticResource Pill}" Height="30" Margin="0,0,0,6" Tag="{Binding Id}" Click="OnPluginStop"/>
+                                                <Button Content="Kaldır" Style="{StaticResource Pill}" Height="30" Tag="{Binding Id}" Click="OnPluginRemove"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <Border x:Name="AppPicker" Grid.Column="1" Visibility="Collapsed" Style="{StaticResource Card}" Margin="12,0,0,0">
+                            <Grid>
+                                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                <TextBox x:Name="AppSearch" Height="34" Padding="8,0" VerticalContentAlignment="Center" Background="#0A1330" Foreground="#EAF2FF" BorderBrush="#334A7BDF" CaretBrush="#5FD4FF" TextChanged="OnAppSearch"/>
+                                <ListBox x:Name="AppPickList" Grid.Row="1" Margin="0,8" Background="Transparent" BorderBrush="#334A7BDF" Foreground="#EAF2FF" DisplayMemberPath="Name"/>
+                                <Button Grid.Row="2" Content="Seçileni ekle" Style="{StaticResource Pill}" Height="34" Click="OnAppPickAdd"/>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Grid>
+            </Border>
             <Border x:Name="PageSystem" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Style="{StaticResource PageBox}">
                 <Grid>
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>

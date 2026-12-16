@@ -23,6 +23,7 @@ public sealed class ToolHost
     public Func<Task<string>> WeatherSummary = () => Task.FromResult("");
     public Func<bool, Task<string>> Meeting = _ => Task.FromResult("");
     public Func<GeminiClient?> Gemini = () => null;
+    public Func<string, bool, string> Plugin = (_, _) => "Eklenti sistemi hazır değil.";
 }
 
 public static class ToolDefs
@@ -54,6 +55,9 @@ public static class ToolDefs
         Fn("list_installed_apps", "Bilgisayarda kurulu uygulamaları listeler (Başlat menüsündeki tüm uygulamalar). Bir uygulamanın tam adını bilmiyorsan önce bunu kullan.", A(("query", P("string", "Ada göre filtre (isteğe bağlı)")))),
         Fn("list_open_windows", "Şu an açık olan pencereleri ve programları listeler."),
         Fn("list_desktop_items", "Masaüstündeki dosya, klasör ve kısayolların adlarını listeler."),
+        Fn("list_plugins", "Aria'ya bağlı eklentileri (Marx gibi) ve oyunda otomatik başlayıp başlamadıklarını listeler."),
+        Fn("run_plugin", "Bir eklentiyi (ör. Marx) başlatır.", A(("name", P("string", "Eklenti adı"))), "name"),
+        Fn("stop_plugin", "Aria'nın başlattığı bir eklentiyi kapatır.", A(("name", P("string", "Eklenti adı"))), "name"),
         Fn("close_app", "Çalışan bir uygulamayı kapatır. Kullanıcıdan onay ister.", A(("name", P("string", "Uygulamanın adı"))), "name"),
         Fn("open_url", "Tarayıcıda bir web adresi açar.", A(("url", P("string", "http veya https ile başlayan adres"))), "url"),
         Fn("open_path", "Var olan bir dosyayı ya da klasörü açar.", A(("path", P("string", "Tam yol"))), "path"),
@@ -156,6 +160,13 @@ public sealed class ToolRunner
         switch (name)
         {
             case "open_app": return await OpenAppAsync(S(a, "name"));
+            case "list_plugins":
+            {
+                var l = Stores.Plugins.All();
+                return l.Count == 0 ? "Eklenti yok." : string.Join("\n", l.Select(p => $"{p.Name} (oyunda otomatik başlat: {(p.AutoStart ? "evet" : "hayır")})"));
+            }
+            case "run_plugin": return _h.Plugin(S(a, "name"), true);
+            case "stop_plugin": return _h.Plugin(S(a, "name"), false);
             case "list_installed_apps": return await ListAppsAsync(S(a, "query"));
             case "list_open_windows": return ListWindows();
             case "list_desktop_items": return ListDesktop();
@@ -319,6 +330,8 @@ public sealed class ToolRunner
 
     // ---- uygulamalar ----
     static void Shell(string target) => Process.Start(new ProcessStartInfo(target) { UseShellExecute = true });
+
+    public static Task<List<(string name, string id)>> InstalledAppsAsync() => StartAppsAsync();
 
     static List<(string name, string id)>? _startApps;
 

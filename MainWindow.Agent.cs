@@ -56,6 +56,7 @@ public partial class MainWindow
             return w is null ? "Hava durumu alınamadı." : $"{w.City}: {w.Temp:0}°C, {w.Desc}, en yüksek {w.Max:0}, en düşük {w.Min:0}.";
         };
         _toolHost.Meeting = MeetingAsync;
+        _toolHost.Plugin = (name, start) => Dispatcher.Invoke(() => PluginControl(name, start));
         _tools = new ToolRunner(_toolHost);
         RegisterHotkeys();
     }
@@ -252,6 +253,7 @@ public partial class MainWindow
         _gameMode = on;
         Perf.Low = on;
         if (StatusText.Text is "Sistem Çevrimiçi" or "Oyun modu") StatusText.Text = on ? "Oyun modu" : "Sistem Çevrimiçi";
+        OnGameChanged(on);
     }
 
     // ---------------- sistem bekçisi ve takip listesi ----------------

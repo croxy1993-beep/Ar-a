@@ -159,7 +159,7 @@ public sealed class CoreGlow : FrameworkElement
     int _f;
     void OnFrame(object? s, EventArgs e)
     {
-        if (Perf.Hidden) return;
+        if (Perf.Hidden || !IsVisible) return;
         if (Perf.Low && (_f++ & 3) != 0) return;
         if (!Perf.Anim && (_f++ & 7) != 0) return;
         InvalidateVisual();
@@ -304,5 +304,81 @@ public sealed class PcCaseVisual : FrameworkElement
 
         dc.Pop();
         dc.Pop();
+    }
+}
+
+
+/// <summary>Arayüzün arkasında yavaşça akan nebula ışıkları, yanıp sönen yıldızlar ve ara sıra kayan yıldız.</summary>
+public sealed class StarField : FrameworkElement
+{
+    const int N = 120;
+    readonly double[] _x = new double[N], _y = new double[N], _sz = new double[N], _ph = new double[N], _sp = new double[N];
+    readonly Stopwatch _sw = Stopwatch.StartNew();
+    static readonly Brush StarBrush = MakeStar();
+    int _fc;
+
+    static Brush MakeStar() { var b = new SolidColorBrush(Color.FromRgb(190, 220, 255)); b.Freeze(); return b; }
+
+    public StarField()
+    {
+        IsHitTestVisible = false;
+        var r = new Random(5);
+        for (int i = 0; i < N; i++)
+        {
+            _x[i] = r.NextDouble(); _y[i] = r.NextDouble();
+            _sz[i] = 0.7 + r.NextDouble() * 1.7; _ph[i] = r.NextDouble() * 6.28; _sp[i] = 0.004 + r.NextDouble() * 0.012;
+        }
+        Loaded += (_, _) => CompositionTarget.Rendering += OnFrame;
+        Unloaded += (_, _) => CompositionTarget.Rendering -= OnFrame;
+    }
+
+    void OnFrame(object? s, EventArgs e)
+    {
+        if (!IsVisible || Perf.Hidden) return;
+        _fc++;
+        if (Perf.Low && (_fc & 7) != 0) return;
+        if (!Perf.Anim && (_fc & 15) != 0) return;
+        if ((_fc & 1) != 0) return; // ~30 fps yeter
+        InvalidateVisual();
+    }
+
+    protected override void OnRender(DrawingContext dc)
+    {
+        double w = ActualWidth, h = ActualHeight;
+        if (w < 10 || h < 10) return;
+        double t = _sw.Elapsed.TotalSeconds;
+
+        for (int i = 0; i < 3; i++)
+        {
+            double cx = w * (0.2 + 0.3 * i + 0.10 * Math.Sin(t * 0.07 + i * 2.1));
+            double cy = h * ((i % 2 == 0 ? 0.75 : 0.25) + 0.12 * Math.Cos(t * 0.05 + i));
+            double r = Math.Max(w, h) * 0.38;
+            var g = new RadialGradientBrush();
+            g.GradientStops.Add(new GradientStop(Color.FromArgb((byte)(34 + 12 * Math.Sin(t * 0.3 + i)), 40, 110, 255), 0));
+            g.GradientStops.Add(new GradientStop(Color.FromArgb(0, 20, 60, 200), 1));
+            dc.DrawEllipse(g, null, new Point(cx, cy), r, r);
+        }
+
+        for (int i = 0; i < N; i++)
+        {
+            double x = ((_x[i] + t * _sp[i] * 0.2) % 1.0) * w;
+            double y = _y[i] * h;
+            double a = 0.3 + 0.7 * (0.5 + 0.5 * Math.Sin(t * 1.4 + _ph[i]));
+            dc.PushOpacity(a);
+            dc.DrawEllipse(StarBrush, null, new Point(x, y), _sz[i] * 0.8, _sz[i] * 0.8);
+            dc.Pop();
+        }
+
+        double cycle = t % 9.0;
+        if (cycle < 0.9)
+        {
+            double u = cycle / 0.9;
+            double sx = w * (0.15 + 0.5 * ((int)(t / 9.0) % 3) * 0.3) + u * w * 0.35;
+            double sy = h * 0.12 + u * h * 0.30;
+            var pen = new Pen(new LinearGradientBrush(Color.FromArgb(0, 150, 210, 255), Color.FromArgb(220, 190, 230, 255), 0), 1.6);
+            dc.PushOpacity(1 - Math.Abs(u - 0.5) * 1.2);
+            dc.DrawLine(pen, new Point(sx - 90, sy - 38), new Point(sx, sy));
+            dc.Pop();
+        }
     }
 }
