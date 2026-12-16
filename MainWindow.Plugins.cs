@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -68,13 +69,13 @@ public partial class MainWindow
     void OnPluginMarx(object sender, RoutedEventArgs e)
     {
         var dlg = new Microsoft.Win32.OpenFileDialog { Title = "Marx uygulamasını seç", Filter = "Programlar (*.exe;*.lnk)|*.exe;*.lnk|Tüm dosyalar|*.*" };
-        if (dlg.ShowDialog() == true) AddPlugin("Marx", dlg.FileName, false, auto: true, closeOnEnd: true);
+        if (dlg.ShowDialog() == true) AddPlugin("Marx", dlg.FileName, false, auto: true, closeOnEnd: true, aliases: "marks, maks, maxi, marx, marcs, mars");
     }
 
-    void AddPlugin(string name, string path, bool isAppId, bool auto = false, bool closeOnEnd = false)
+    void AddPlugin(string name, string path, bool isAppId, bool auto = false, bool closeOnEnd = false, string aliases = "")
     {
         Stores.Plugins.RemoveAll(p => p.Name == name);
-        Stores.Plugins.Add(new PluginItem { Id = Stores.NewId(), Name = name, Path = path, IsAppId = isAppId, AutoStart = auto, CloseOnEnd = closeOnEnd }, 50);
+        Stores.Plugins.Add(new PluginItem { Id = Stores.NewId(), Name = name, Path = path, IsAppId = isAppId, AutoStart = auto, CloseOnEnd = closeOnEnd, Aliases = aliases }, 50);
         RefreshPlugins();
         ActionLog.Add("Eklenti eklendi: " + name);
     }
@@ -142,14 +143,54 @@ public partial class MainWindow
 
     string PluginControl(string name, bool start)
     {
-        var p = Stores.Plugins.All().FirstOrDefault(x => x.Name.Contains(name, StringComparison.OrdinalIgnoreCase));
+        var p = Stores.Plugins.All().FirstOrDefault(x => x.Matches(name));
         if (p is null) return $"'{name}' adında bir eklenti yok. Eklentiler sayfasından ekleyebilirsin.";
         return start ? StartPlugin(p) : StopPlugin(p);
     }
 
     /// <summary>Oyun algılanınca eklentileri başlatır, oyun bitince kapatır.</summary>
+    string? _prevPower;
+
+    static string RunPowercfg(string args)
+    {
+        var psi = new ProcessStartInfo("powercfg", args) { RedirectStandardOutput = true, UseShellExecute = false, CreateNoWindow = true };
+        using var p = Process.Start(psi)!;
+        var o = p.StandardOutput.ReadToEnd();
+        p.WaitForExit(4000);
+        return o;
+    }
+
+    void SetGamePower(bool on)
+    {
+        if (!Prefs.GetBool("gamepower", false)) return;
+        try
+        {
+            if (on)
+            {
+                var m = Regex.Match(RunPowercfg("/getactivescheme"), @"[0-9a-fA-F\-]{36}");
+                if (m.Success && _prevPower is null) _prevPower = m.Value;
+                RunPowercfg("/setactive 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c");
+                ActionLog.Add("Güç planı: Yüksek Performans");
+            }
+            else if (_prevPower != null)
+            {
+                RunPowercfg("/setactive " + _prevPower);
+                _prevPower = null;
+                ActionLog.Add("Güç planı eski haline döndü");
+            }
+        }
+        catch { }
+    }
+
+    void OnPowerPlanToggle(object sender, RoutedEventArgs e)
+    {
+        if (_loadingVoices) return;
+        Prefs.SetBool("gamepower", PowerPlanCheck.IsChecked == true);
+    }
+
     void OnGameChanged(bool started)
     {
+        _ = Task.Run(() => SetGamePower(started));
         var started_names = new List<string>();
         foreach (var p in Stores.Plugins.All())
         {

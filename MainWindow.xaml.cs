@@ -69,14 +69,18 @@ public partial class MainWindow : Window
             TimeText.Text = now.ToString("HH:mm", tr);
             DateText.Text = now.ToString("d MMMM yyyy, dddd", tr);
             var cpu = SystemStats.Cpu();
-            CpuGauge.Value = cpu;
-            CpuPct.Text = $"%{cpu:0}";
-            PerfText.Text = $"%{cpu:0}";
-            Spark.Add(cpu);
+            var (ramP, used, total) = SystemStats.Ram();
+            PerfChart.Add(cpu, TempService.GpuLoad ?? 0, ramP);
+            if (HomeLeft.Visibility == Visibility.Visible)
+            {
+                CpuGauge.Value = cpu;
+                CpuPct.Text = $"%{cpu:0}";
+                PerfText.Text = $"%{cpu:0}";
+                Spark.Add(cpu);
+                RamVal.Text = $"{used:0.0} GB / {total:0.0} GB";
+            }
             UpdateSystemPage(cpu);
-            UpdateHome(cpu);
-            var (_, used, total) = SystemStats.Ram();
-            RamVal.Text = $"{used:0.0} GB / {total:0.0} GB";
+            UpdateMeasure(cpu);
             if (tick % 10 == 1) UpdateDisk();
             if (tick % 3 == 1) _ = UpdateTempsAsync();
             if (tick % 5 == 1) _ = UpdatePingAsync();

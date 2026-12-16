@@ -28,9 +28,14 @@ public partial class MainWindow
     void ShowPage(PageId p)
     {
         _page = p;
+        bool home = p == PageId.Home;
+        HomeLeft.Visibility = home ? Visibility.Visible : Visibility.Collapsed;
+        HomeCenter.Visibility = home ? Visibility.Visible : Visibility.Collapsed;
+        HomeRight.Visibility = home ? Visibility.Visible : Visibility.Collapsed;
+
         var pages = new (Border page, PageId id)[]
         {
-            (PageHome, PageId.Home), (PageAssistant, PageId.Assistant), (PageSystem, PageId.SystemInfo),
+            (PageAssistant, PageId.Assistant), (PageSystem, PageId.SystemInfo),
             (PagePlugins, PageId.Plugins), (PageSettings, PageId.Settings), (PageAbout, PageId.About)
         };
         foreach (var (page, id) in pages)
@@ -57,8 +62,10 @@ public partial class MainWindow
         {
             case PageId.Assistant: RefreshChat(); break;
             case PageId.Plugins: RefreshPlugins(); break;
-            case PageId.Home: RefreshLogs(); break;
-            case PageId.SystemInfo: LoadSysInfo(); break;
+            case PageId.SystemInfo:
+                LoadSysInfo();
+                if (TabSysOlcum.IsChecked != true && TabSysKasa.IsChecked != true && TabSysRapor.IsChecked != true) TabSysOlcum.IsChecked = true;
+                break;
             case PageId.Settings:
                 RefreshSettings();
                 if (TabBtnGenel.IsChecked != true && TabBtnSes.IsChecked != true && TabBtnMik.IsChecked != true
@@ -231,14 +238,14 @@ public partial class MainWindow
         Uptime.Text = $"{ts.Days} gün, {ts.Hours} saat, {ts.Minutes} dakika";
     }
 
-    // ---- Ana sayfa ----
-    sealed class LogRow
+    // ---- Sistem sayfası: Ölçüm / Kasa / Rapor ----
+    void OnSysTabChanged(object sender, RoutedEventArgs e)
     {
-        public string Time { get; set; } = "";
-        public string Text { get; set; } = "";
+        if (sender is not RadioButton rb || rb.Tag is not string key) return;
+        SysOlcum.Visibility = key == "Olcum" ? Visibility.Visible : Visibility.Collapsed;
+        SysKasa.Visibility = key == "Kasa" ? Visibility.Visible : Visibility.Collapsed;
+        SysRapor.Visibility = key == "Rapor" ? Visibility.Visible : Visibility.Collapsed;
     }
-
-    int _homeTick;
 
     double DiskPercent()
     {
@@ -250,40 +257,20 @@ public partial class MainWindow
         catch { return 0; }
     }
 
-    void UpdateHome(double cpu)
+    /// <summary>Ölçüm sekmesi: dört canlı kart, sıcaklıklar.</summary>
+    void UpdateMeasure(double cpu)
     {
-        if (PageHome.Visibility != Visibility.Visible) return;
-        var (ramPct, used, total) = SystemStats.Ram();
+        if (PageSystem.Visibility != Visibility.Visible || SysOlcum.Visibility != Visibility.Visible) return;
+        var (ramPct, _, _) = SystemStats.Ram();
         double gpu = TempService.GpuLoad ?? 0;
         double disk = DiskPercent();
 
         HRingCpu.Value = cpu; HTxtCpu.Text = $"%{cpu:0}"; HSparkCpu.Add(cpu);
-        HRingRam.Value = ramPct; HTxtRam.Text = $"%{ramPct}"; HSparkRam.Add(ramPct);
         HRingGpu.Value = gpu; HTxtGpu.Text = $"%{gpu:0}"; HSparkGpu.Add(gpu);
+        HRingRam.Value = ramPct; HTxtRam.Text = $"%{ramPct}"; HSparkRam.Add(ramPct);
         HRingDisk.Value = disk; HTxtDisk.Text = $"%{disk:0}"; HSparkDisk.Add(disk);
-
-        double score = Math.Clamp(100 - (cpu * 0.40 + ramPct * 0.35 + disk * 0.15 + gpu * 0.10), 0, 100);
-        ScoreRing.Value = score;
-        ScoreText.Text = $"%{score:0}";
-
-        HomeCpuTemp.Text = TempService.LastCpu is { } c ? $"{c:0}°C" : "—";
-        HomeGpuTemp.Text = TempService.LastGpu is { } g ? $"{g:0}°C" : "—";
-        HomeRam.Text = $"{used:0.0} GB / {total:0.0} GB";
-        HomeDisk.Text = $"%{disk:0} dolu";
-        HomeNet.Text = $"{NetText.Text} · {PingText.Text}";
-
-        if (++_homeTick % 5 == 1) RefreshLogs();
-    }
-
-    void RefreshLogs()
-    {
-        var rows = new List<LogRow>();
-        foreach (var l in ActionLog.Tail(6).Split('\n', StringSplitOptions.RemoveEmptyEntries).Reverse())
-        {
-            if (l.Length >= 22 && char.IsDigit(l[0])) rows.Add(new LogRow { Time = l.Substring(11, 5), Text = l[21..].Trim() });
-            else rows.Add(new LogRow { Time = "", Text = l });
-        }
-        LogList.ItemsSource = rows;
+        HTempCpu.Text = TempService.LastCpu is { } c ? $"{c:0}°C" : "—";
+        HTempGpu.Text = TempService.LastGpu is { } g ? $"{g:0}°C" : "—";
     }
 
     static (long bytes, int count) CleanTemp()
@@ -315,15 +302,25 @@ public partial class MainWindow
     {
         if (MessageBox.Show("Bir günden eski geçici dosyalar silinsin ve en çok bellek kullanan programlar listelensin mi?\n(Hiçbir program kapatılmaz.)",
                 "Aria · Sistemi Optimize Et", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
-        ReplyText.Text = "Optimize ediliyor…";
+        OptimizeText.Text = "Optimize ediliyor…";
         var (bytes, count) = await Task.Run(CleanTemp);
         var top = Process.GetProcesses()
             .OrderByDescending(p => { try { return p.WorkingSet64; } catch { return 0L; } })
             .Take(3)
             .Select(p => { try { return $"{p.ProcessName} ({p.WorkingSet64 / 1048576} MB)"; } catch { return p.ProcessName; } });
         var msg = $"{count} geçici dosya silindi, {bytes / 1048576.0:0.#} MB yer açıldı. En çok bellek kullananlar: {string.Join(", ", top)}.";
-        ReplyText.Text = msg;
+        OptimizeText.Text = msg;
         ActionLog.Add("Sistem optimizasyonu: " + msg);
-        RefreshLogs();
+    }
+
+    // ---- Performans modu ----
+    void ApplyPerfMode(int mode) => Perf.ModeLow = mode == 1;
+
+    void OnPerfMode(object sender, RoutedEventArgs e)
+    {
+        if (_loadingVoices) return;
+        int mode = PerfHigh.IsChecked == true ? 1 : PerfQuality.IsChecked == true ? 2 : 0;
+        Prefs.Set("perfmode", mode.ToString());
+        ApplyPerfMode(mode);
     }
 }

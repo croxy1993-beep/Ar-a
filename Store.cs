@@ -98,7 +98,45 @@ public class RoutineItem { public string Name { get; set; } = ""; public string 
 public class JournalItem { public DateTime Date { get; set; } public string Note { get; set; } = ""; }
 public class WatchItem { public string Id { get; set; } = ""; public string Query { get; set; } = ""; public string Condition { get; set; } = ""; public DateTime LastCheck { get; set; } }
 public class ClipItem { public DateTime Time { get; set; } public string Text { get; set; } = ""; }
-public class PluginItem { public string Id { get; set; } = ""; public string Name { get; set; } = ""; public string Path { get; set; } = ""; public string Args { get; set; } = ""; public bool IsAppId { get; set; } public bool AutoStart { get; set; } public bool CloseOnEnd { get; set; } }
+public class PluginItem
+{
+    public string Aliases { get; set; } = "";
+    public string Id { get; set; } = ""; public string Name { get; set; } = ""; public string Path { get; set; } = ""; public string Args { get; set; } = ""; public bool IsAppId { get; set; } public bool AutoStart { get; set; } public bool CloseOnEnd { get; set; }
+
+    static string Fold(string s)
+    {
+        s = s.ToLowerInvariant().Replace("x", "ks").Replace('ı', 'i').Replace('ö', 'o').Replace('ü', 'u').Replace('ş', 's').Replace('ç', 'c').Replace('ğ', 'g');
+        return new string(s.Where(char.IsLetterOrDigit).ToArray());
+    }
+
+    static int Lev(string a, string b)
+    {
+        var d = new int[a.Length + 1, b.Length + 1];
+        for (int i = 0; i <= a.Length; i++) d[i, 0] = i;
+        for (int j = 0; j <= b.Length; j++) d[0, j] = j;
+        for (int i = 1; i <= a.Length; i++)
+            for (int j = 1; j <= b.Length; j++)
+                d[i, j] = Math.Min(Math.Min(d[i - 1, j] + 1, d[i, j - 1] + 1), d[i - 1, j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1));
+        return d[a.Length, b.Length];
+    }
+
+    /// <summary>Ses tanıma adı yanlış yazsa bile (Marx, Marks, Maks) eklentiyi bulur.</summary>
+    public bool Matches(string query)
+    {
+        var q = Fold(query);
+        if (q.Length < 2) return false;
+        var names = new List<string> { Name };
+        names.AddRange(Aliases.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+        foreach (var n in names)
+        {
+            var f = Fold(n);
+            if (f.Length < 2) continue;
+            if (f == q || f.Contains(q) || q.Contains(f)) return true;
+            if (Lev(f, q) <= 1) return true;
+        }
+        return false;
+    }
+}
 public class ChatItem { public DateTime Time { get; set; } public string Role { get; set; } = ""; public string Text { get; set; } = ""; }
 
 public static class Stores
@@ -179,6 +217,12 @@ public static class PromptBuilder
         {
             sb.Append("\nKullanıcının rutinleri (adı söylenince adımları araçlarla sırayla uygula):\n");
             foreach (var r in rt) sb.Append("- ").Append(r.Name).Append(": ").Append(r.Steps).Append('\n');
+        }
+        var plugs = Stores.Plugins.All();
+        if (plugs.Count > 0)
+        {
+            sb.Append("\nKullanıcının eklentileri (adlar ses tanımada yanlış duyulabilir, araç çağırırken doğru adı kullan): ");
+            sb.Append(string.Join("; ", plugs.Select(p => p.Aliases.Length > 0 ? $"{p.Name} (ayrıca: {p.Aliases})" : p.Name))).Append('\n');
         }
         var tr = Prefs.Get("translate");
         if (!string.IsNullOrWhiteSpace(tr))

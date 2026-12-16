@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
 
@@ -11,6 +12,7 @@ public static class Perf
     public static bool Low;
     public static bool Hidden;
     public static bool Anim = true;
+    public static bool ModeLow;
 }
 
 static class Neon
@@ -118,7 +120,7 @@ public sealed class MiniBars : FrameworkElement
     void OnFrame(object? s, EventArgs e)
     {
         if (Perf.Hidden) return;
-        if (Perf.Low && (_f++ & 3) != 0) return;
+        if ((Perf.Low || Perf.ModeLow) && (_f++ & 3) != 0) return;
         if (!Perf.Anim && (_f++ & 7) != 0) return;
         InvalidateVisual();
     }
@@ -160,7 +162,7 @@ public sealed class CoreGlow : FrameworkElement
     void OnFrame(object? s, EventArgs e)
     {
         if (Perf.Hidden || !IsVisible) return;
-        if (Perf.Low && (_f++ & 3) != 0) return;
+        if ((Perf.Low || Perf.ModeLow) && (_f++ & 3) != 0) return;
         if (!Perf.Anim && (_f++ & 7) != 0) return;
         InvalidateVisual();
     }
@@ -210,7 +212,7 @@ public sealed class PcCaseVisual : FrameworkElement
     void OnFrame(object? s, EventArgs e)
     {
         if (!IsVisible || Perf.Hidden) return;
-        if (Perf.Low && (_fc++ & 3) != 0) return;
+        if ((Perf.Low || Perf.ModeLow) && (_fc++ & 3) != 0) return;
         if (!Perf.Anim && (_fc++ & 7) != 0) return;
         InvalidateVisual();
     }
@@ -336,7 +338,7 @@ public sealed class StarField : FrameworkElement
     {
         if (!IsVisible || Perf.Hidden) return;
         _fc++;
-        if (Perf.Low && (_fc & 7) != 0) return;
+        if ((Perf.Low || Perf.ModeLow) && (_fc & 7) != 0) return;
         if (!Perf.Anim && (_fc & 15) != 0) return;
         if ((_fc & 1) != 0) return; // ~30 fps yeter
         InvalidateVisual();
@@ -379,6 +381,72 @@ public sealed class StarField : FrameworkElement
             dc.PushOpacity(1 - Math.Abs(u - 0.5) * 1.2);
             dc.DrawLine(pen, new Point(sx - 90, sy - 38), new Point(sx, sy));
             dc.Pop();
+        }
+    }
+}
+
+
+/// <summary>CPU, GPU ve RAM için son 5 dakikalık çizgi grafiği.</summary>
+public sealed class LineChart : FrameworkElement
+{
+    const int N = 300;
+    readonly List<double>[] _s = { new(), new(), new() };
+    static readonly Color[] Cols =
+    {
+        Color.FromRgb(0x5F, 0xD4, 0xFF), Color.FromRgb(0x3D, 0x8B, 0xFF), Color.FromRgb(0x8E, 0x7C, 0xFF)
+    };
+
+    public void Add(double cpu, double gpu, double ram)
+    {
+        Push(0, cpu); Push(1, gpu); Push(2, ram);
+        if (IsVisible) InvalidateVisual();
+    }
+
+    void Push(int i, double v)
+    {
+        _s[i].Add(Math.Clamp(v, 0, 100));
+        if (_s[i].Count > N) _s[i].RemoveAt(0);
+    }
+
+    FormattedText Label(string text, Brush b)
+        => new(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface("Segoe UI"), 10.5, b, VisualTreeHelper.GetDpi(this).PixelsPerDip);
+
+    protected override void OnRender(DrawingContext dc)
+    {
+        double w = ActualWidth, h = ActualHeight;
+        if (w < 80 || h < 60) return;
+        const double left = 36, bottom = 20, top = 6;
+        double pw = w - left - 6, ph = h - bottom - top;
+        var dim = new SolidColorBrush(Color.FromRgb(0x6F, 0x7A, 0x92));
+        var grid = new Pen(new SolidColorBrush(Color.FromArgb(40, 120, 160, 255)), 1);
+        for (int i = 0; i <= 4; i++)
+        {
+            double y = top + ph * i / 4;
+            dc.DrawLine(grid, new Point(left, y), new Point(left + pw, y));
+            var t = Label($"{100 - i * 25}%", dim);
+            dc.DrawText(t, new Point(2, y - t.Height / 2));
+        }
+        for (int i = 0; i <= 5; i++)
+        {
+            double x = left + pw * i / 5;
+            var t = Label(i == 0 ? "5 dk" : $"{5 - i} dk", dim);
+            dc.DrawText(t, new Point(x - t.Width / 2, top + ph + 4));
+        }
+        for (int k = 0; k < 3; k++)
+        {
+            var d = _s[k];
+            if (d.Count < 2) continue;
+            var pts = new List<Point>(d.Count);
+            for (int i = 0; i < d.Count; i++)
+                pts.Add(new Point(left + pw * (N - d.Count + i) / (N - 1), top + ph * (1 - d[i] / 100)));
+            var g = new StreamGeometry();
+            using (var c = g.Open())
+            {
+                c.BeginFigure(pts[0], false, false);
+                c.PolyLineTo(pts, true, true);
+            }
+            g.Freeze();
+            dc.DrawGeometry(null, new Pen(new SolidColorBrush(Cols[k]), 2) { LineJoin = PenLineJoin.Round }, g);
         }
     }
 }

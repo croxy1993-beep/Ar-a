@@ -9,6 +9,11 @@
     <AssemblyName>Aria</AssemblyName>
     <RootNamespace>Aria</RootNamespace>
     <Version>0.4.0</Version>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <DebugType>none</DebugType>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <ServerGarbageCollector>false</ServerGarbageCollector>
+    <TieredPGO>true</TieredPGO>
     <ApplicationIcon>Assets\aria.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>

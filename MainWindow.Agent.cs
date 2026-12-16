@@ -35,6 +35,7 @@ public partial class MainWindow
         _autoGame = Prefs.GetBool("autogame", true);
         _clipWatch = Prefs.GetBool("clipwatch", true);
         Perf.Anim = Prefs.GetBool("anim", true);
+        ApplyPerfMode(int.TryParse(Prefs.Get("perfmode"), out var pmode) ? pmode : 0);
         Topmost = Prefs.GetBool("topmost", false);
         foreach (var c in Stores.Chat.All().TakeLast(20)) _history.Add((c.Role == "user" ? "user" : "model", c.Text));
 
@@ -425,6 +426,11 @@ public partial class MainWindow
         ClipCheck.IsChecked = _clipWatch;
         AnimCheck.IsChecked = Perf.Anim;
         TopmostCheck.IsChecked = Topmost;
+        PowerPlanCheck.IsChecked = Prefs.GetBool("gamepower", false);
+        var pm = Prefs.Get("perfmode") ?? "0";
+        PerfHigh.IsChecked = pm == "1";
+        PerfQuality.IsChecked = pm == "2";
+        PerfBalanced.IsChecked = pm != "1" && pm != "2";
         GameCheck.IsChecked = _gameMode;
         ApiStatus.Text = "";
         TtsList.ItemsSource = _ttsModels;

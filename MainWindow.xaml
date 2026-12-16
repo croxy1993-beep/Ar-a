@@ -189,9 +189,7 @@
         <Viewbox Stretch="UniformToFill" ClipToBounds="True">
             <Grid Width="1672" Height="941">
                 <Image Source="Assets/bg.jpg"/>
-                <Canvas Visibility="Collapsed">
-                    <local:CoreGlow x:Name="Glow" Width="130" Height="130" Canvas.Left="773" Canvas.Top="475"/>
-                </Canvas>
+
             </Grid>
         </Viewbox>
         <local:StarField/>
@@ -284,8 +282,8 @@
                 </Button>
             </StackPanel>
 
-            <!-- Sol kartlar (eski, gizli) -->
-            <StackPanel Grid.Row="1" Grid.Column="1" Margin="8,0,10,0" Visibility="Collapsed">
+            <!-- Sol kartlar -->
+            <StackPanel x:Name="HomeLeft" Grid.Row="1" Grid.Column="1" Margin="8,0,10,0">
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
@@ -360,8 +358,23 @@
                 </Border>
             </StackPanel>
 
+            <!-- Orta: gezegen -->
+            <Grid x:Name="HomeCenter" Grid.Row="1" Grid.Column="2">
+                <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                <Viewbox Stretch="Uniform">
+                    <Grid Width="1100" Height="670">
+                        <Image Source="Assets/planet.png"/>
+                        <Canvas>
+                            <local:CoreGlow x:Name="Glow" Width="150" Height="150" Canvas.Left="475" Canvas.Top="335"/>
+                        </Canvas>
+                    </Grid>
+                </Viewbox>
+                <TextBlock x:Name="ReplyText" Grid.Row="1" Text="Merhaba, ben Aria. Bir şey sor." FontSize="16" TextWrapping="Wrap" TextAlignment="Center"
+                           MaxWidth="620" MaxHeight="78" Margin="12,0,12,14" Foreground="#E3EEFF" HorizontalAlignment="Center"/>
+            </Grid>
+
             <!-- Sağ kartlar -->
-            <StackPanel Grid.Row="1" Grid.Column="3" Margin="10,0,24,0">
+            <StackPanel x:Name="HomeRight" Grid.Row="1" Grid.Column="3" Margin="10,0,24,0">
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
                         <Grid Margin="0,0,0,8">
@@ -423,111 +436,6 @@
             </StackPanel>
 
             <!-- Sayfalar -->
-            <Border x:Name="PageHome" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Style="{StaticResource PageBox}" Visibility="Visible" Margin="8,0,10,8" Padding="16,14" Background="#88030816">
-                <Grid>
-                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                    <Grid Margin="0,0,0,12">
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="270"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                        <Border Style="{StaticResource Card}" Margin="0,0,12,0">
-                            <StackPanel HorizontalAlignment="Center">
-                                <Grid Width="150" Height="150">
-                                    <local:RingGauge x:Name="ScoreRing"/>
-                                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                                        <TextBlock x:Name="ScoreText" Text="%0" FontSize="32" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-                                        <TextBlock Text="Performans Skoru" Style="{StaticResource Dim}" HorizontalAlignment="Center"/>
-                                    </StackPanel>
-                                </Grid>
-                                <Button Content="Sistemi Optimize Et" Style="{StaticResource Pill}" Height="36" Margin="0,10,0,0" Click="OnOptimize"/>
-                            </StackPanel>
-                        </Border>
-                        <Border Grid.Column="1" Style="{StaticResource Card}" Margin="0">
-                            <StackPanel>
-                                <TextBlock Text="Sistem Durumu" Style="{StaticResource CardTitle}" Margin="0,0,0,10"/>
-                                <Grid>
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="90"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                    <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
-                                    <TextBlock Text="CPU" Style="{StaticResource Dim}" Margin="0,4"/><TextBlock x:Name="HomeCpuTemp" Grid.Column="1" Text="—" Margin="0,4"/>
-                                    <TextBlock Grid.Row="1" Text="GPU" Style="{StaticResource Dim}" Margin="0,4"/><TextBlock x:Name="HomeGpuTemp" Grid.Row="1" Grid.Column="1" Text="—" Margin="0,4"/>
-                                    <TextBlock Grid.Row="2" Text="RAM" Style="{StaticResource Dim}" Margin="0,4"/><TextBlock x:Name="HomeRam" Grid.Row="2" Grid.Column="1" Text="—" Margin="0,4"/>
-                                    <TextBlock Grid.Row="3" Text="Disk" Style="{StaticResource Dim}" Margin="0,4"/><TextBlock x:Name="HomeDisk" Grid.Row="3" Grid.Column="1" Text="—" Margin="0,4"/>
-                                    <TextBlock Grid.Row="4" Text="Ağ" Style="{StaticResource Dim}" Margin="0,4"/><TextBlock x:Name="HomeNet" Grid.Row="4" Grid.Column="1" Text="—" Margin="0,4"/>
-                                </Grid>
-                            </StackPanel>
-                        </Border>
-                    </Grid>
-                    <Grid Grid.Row="1" Margin="0,0,0,2">
-                        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
-                        <Border Style="{StaticResource Card}" Margin="0,0,10,0" Grid.Column="0" Padding="12,10">
-                        <StackPanel>
-                            <TextBlock Text="CPU" Style="{StaticResource Dim}"/>
-                            <Grid Height="58" Margin="0,4,0,0">
-                                <Grid.ColumnDefinitions><ColumnDefinition Width="58"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                <Grid><local:RingGauge x:Name="HRingCpu"/><TextBlock x:Name="HTxtCpu" Text="%0" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Grid>
-                                <local:Sparkline x:Name="HSparkCpu" Grid.Column="1" Height="42" Margin="8,0,0,0" VerticalAlignment="Bottom"/>
-                            </Grid>
-                        </StackPanel>
-                    </Border>
-                    <Border Style="{StaticResource Card}" Margin="0,0,10,0" Grid.Column="1" Padding="12,10">
-                        <StackPanel>
-                            <TextBlock Text="RAM" Style="{StaticResource Dim}"/>
-                            <Grid Height="58" Margin="0,4,0,0">
-                                <Grid.ColumnDefinitions><ColumnDefinition Width="58"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                <Grid><local:RingGauge x:Name="HRingRam"/><TextBlock x:Name="HTxtRam" Text="%0" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Grid>
-                                <local:Sparkline x:Name="HSparkRam" Grid.Column="1" Height="42" Margin="8,0,0,0" VerticalAlignment="Bottom"/>
-                            </Grid>
-                        </StackPanel>
-                    </Border>
-                    <Border Style="{StaticResource Card}" Margin="0,0,10,0" Grid.Column="2" Padding="12,10">
-                        <StackPanel>
-                            <TextBlock Text="GPU" Style="{StaticResource Dim}"/>
-                            <Grid Height="58" Margin="0,4,0,0">
-                                <Grid.ColumnDefinitions><ColumnDefinition Width="58"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                <Grid><local:RingGauge x:Name="HRingGpu"/><TextBlock x:Name="HTxtGpu" Text="%0" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Grid>
-                                <local:Sparkline x:Name="HSparkGpu" Grid.Column="1" Height="42" Margin="8,0,0,0" VerticalAlignment="Bottom"/>
-                            </Grid>
-                        </StackPanel>
-                    </Border>
-                    <Border Style="{StaticResource Card}" Margin="0,0,10,0" Grid.Column="3" Padding="12,10">
-                        <StackPanel>
-                            <TextBlock Text="Disk" Style="{StaticResource Dim}"/>
-                            <Grid Height="58" Margin="0,4,0,0">
-                                <Grid.ColumnDefinitions><ColumnDefinition Width="58"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                <Grid><local:RingGauge x:Name="HRingDisk"/><TextBlock x:Name="HTxtDisk" Text="%0" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Grid>
-                                <local:Sparkline x:Name="HSparkDisk" Grid.Column="1" Height="42" Margin="8,0,0,0" VerticalAlignment="Bottom"/>
-                            </Grid>
-                        </StackPanel>
-                    </Border>
-                    </Grid>
-                    <Border Grid.Row="2" Style="{StaticResource Card}" Margin="0,0,0,10">
-                        <Grid>
-                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                            <TextBlock Text="Kayıtlar" Style="{StaticResource CardTitle}" Margin="0,0,0,6"/>
-                            <ListBox x:Name="LogList" Grid.Row="1" Background="Transparent" BorderThickness="0" IsHitTestVisible="False" ScrollViewer.VerticalScrollBarVisibility="Hidden">
-                                <ListBox.ItemContainerStyle>
-                                    <Style TargetType="ListBoxItem">
-                                        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-                                        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem"><ContentPresenter/></ControlTemplate></Setter.Value></Setter>
-                                    </Style>
-                                </ListBox.ItemContainerStyle>
-                                <ListBox.ItemTemplate>
-                                    <DataTemplate>
-                                        <Grid Margin="0,3">
-                                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                            <Ellipse Width="8" Height="8" Fill="#5FD4FF" Margin="0,0,10,0"/>
-                                            <TextBlock Grid.Column="1" Text="{Binding Text}" Foreground="#DCE8FF" FontSize="12.5" TextTrimming="CharacterEllipsis"/>
-                                            <TextBlock Grid.Column="2" Text="{Binding Time}" Style="{StaticResource Dim}" Margin="12,0,0,0"/>
-                                        </Grid>
-                                    </DataTemplate>
-                                </ListBox.ItemTemplate>
-                            </ListBox>
-                        </Grid>
-                    </Border>
-                    <Border Grid.Row="3" Padding="16,9" CornerRadius="12" Background="#66041029" BorderBrush="#403D7BFF" BorderThickness="1">
-                        <TextBlock x:Name="ReplyText" Text="Aria'ya bir şey sor." FontSize="15" TextWrapping="Wrap" Foreground="#E3EEFF" MaxHeight="64"/>
-                    </Border>
-                </Grid>
-            </Border>
-
             <Border x:Name="PagePlugins" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Style="{StaticResource PageBox}">
                 <Grid>
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
@@ -566,6 +474,10 @@
                                                     <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding CloseOnEnd, Mode=TwoWay}" Click="OnPluginFlag" Margin="0,0,8,0"/>
                                                     <TextBlock Text="Oyun bitince kapat" Style="{StaticResource Dim}" VerticalAlignment="Center"/>
                                                 </StackPanel>
+                                                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                                    <TextBlock Text="Sesle şöyle de söylerim:" Style="{StaticResource Dim}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                                    <TextBox Text="{Binding Aliases, Mode=TwoWay}" Width="260" Height="26" Padding="6,0" VerticalContentAlignment="Center" Background="#0A1330" Foreground="#EAF2FF" BorderBrush="#334A7BDF" CaretBrush="#5FD4FF" LostFocus="OnPluginFlag"/>
+                                                </StackPanel>
                                             </StackPanel>
                                             <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="12,0,0,0">
                                                 <Button Content="Başlat" Style="{StaticResource Pill}" Height="30" Margin="0,0,0,6" Tag="{Binding Id}" Click="OnPluginStart"/>
@@ -590,24 +502,109 @@
             </Border>
             <Border x:Name="PageSystem" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Style="{StaticResource PageBox}">
                 <Grid>
-                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
-                    <TextBlock FontFamily="{StaticResource Icons}" Text="&#xE770;" FontSize="30" Foreground="#3D8BFF" VerticalAlignment="Center" Margin="0,0,14,0"/>
-                    <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="Sistem Bilgileri" FontSize="22" FontWeight="SemiBold"/>
-                        <TextBlock Text="Bilgisayarının detaylı sistem bilgileri" Style="{StaticResource Dim}"/>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                        <TextBlock FontFamily="{StaticResource Icons}" Text="&#xE770;" FontSize="30" Foreground="#3D8BFF" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Sistem" FontSize="22" FontWeight="SemiBold"/>
+                            <TextBlock Text="Bilgisayarının canlı durumu" Style="{StaticResource Dim}"/>
+                        </StackPanel>
                     </StackPanel>
-                </StackPanel>
-                    <Grid Grid.Row="1">
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                        <Border Style="{StaticResource Card}" Margin="0,0,14,0" Padding="10">
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,12">
+                        <RadioButton x:Name="TabSysOlcum" Style="{StaticResource Tab}" GroupName="systabs" Content="Ölçüm" Tag="Olcum" Checked="OnSysTabChanged"/>
+                        <RadioButton x:Name="TabSysKasa" Style="{StaticResource Tab}" GroupName="systabs" Content="Kasa" Tag="Kasa" Checked="OnSysTabChanged"/>
+                        <RadioButton x:Name="TabSysRapor" Style="{StaticResource Tab}" GroupName="systabs" Content="Rapor" Tag="Rapor" Checked="OnSysTabChanged"/>
+                    </StackPanel>
+                    <Grid Grid.Row="2">
+                        <Grid x:Name="SysOlcum">
+                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                            <TextBlock Text="Gerçek Zamanlı İzleme" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                            <Grid Grid.Row="1">
+                                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                                <Border Style="{StaticResource Card}" Margin="0,0,10,0" Grid.Column="0" Padding="14,10">
+                                <StackPanel>
+                                    <TextBlock Text="CPU" FontSize="15" FontWeight="SemiBold"/>
+                                    <Grid Height="96" Margin="0,6,0,0">
+                                        <Grid.RowDefinitions><RowDefinition Height="66"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                                        <Grid HorizontalAlignment="Center" Width="66"><local:RingGauge x:Name="HRingCpu"/><TextBlock x:Name="HTxtCpu" Text="%0" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Grid>
+                                        <local:Sparkline x:Name="HSparkCpu" Grid.Row="1" Height="28" VerticalAlignment="Bottom"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                                <Border Style="{StaticResource Card}" Margin="0,0,10,0" Grid.Column="1" Padding="14,10">
+                                <StackPanel>
+                                    <TextBlock Text="GPU" FontSize="15" FontWeight="SemiBold"/>
+                                    <Grid Height="96" Margin="0,6,0,0">
+                                        <Grid.RowDefinitions><RowDefinition Height="66"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                                        <Grid HorizontalAlignment="Center" Width="66"><local:RingGauge x:Name="HRingGpu"/><TextBlock x:Name="HTxtGpu" Text="%0" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Grid>
+                                        <local:Sparkline x:Name="HSparkGpu" Grid.Row="1" Height="28" VerticalAlignment="Bottom"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                                <Border Style="{StaticResource Card}" Margin="0,0,10,0" Grid.Column="2" Padding="14,10">
+                                <StackPanel>
+                                    <TextBlock Text="RAM" FontSize="15" FontWeight="SemiBold"/>
+                                    <Grid Height="96" Margin="0,6,0,0">
+                                        <Grid.RowDefinitions><RowDefinition Height="66"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                                        <Grid HorizontalAlignment="Center" Width="66"><local:RingGauge x:Name="HRingRam"/><TextBlock x:Name="HTxtRam" Text="%0" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Grid>
+                                        <local:Sparkline x:Name="HSparkRam" Grid.Row="1" Height="28" VerticalAlignment="Bottom"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                                <Border Style="{StaticResource Card}" Margin="0,0,10,0" Grid.Column="3" Padding="14,10">
+                                <StackPanel>
+                                    <TextBlock Text="Disk" FontSize="15" FontWeight="SemiBold"/>
+                                    <Grid Height="96" Margin="0,6,0,0">
+                                        <Grid.RowDefinitions><RowDefinition Height="66"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                                        <Grid HorizontalAlignment="Center" Width="66"><local:RingGauge x:Name="HRingDisk"/><TextBlock x:Name="HTxtDisk" Text="%0" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Grid>
+                                        <local:Sparkline x:Name="HSparkDisk" Grid.Row="1" Height="28" VerticalAlignment="Bottom"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                            </Grid>
+                            <Grid Grid.Row="2" Margin="0,2,0,0">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="270"/></Grid.ColumnDefinitions>
+                                <Border Style="{StaticResource Card}" Margin="0,0,12,0">
+                                    <Grid>
+                                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                                        <Grid Margin="0,0,0,6">
+                                            <TextBlock Text="Performans Grafiği" Style="{StaticResource CardTitle}"/>
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                                <Ellipse Width="9" Height="9" Fill="#5FD4FF" VerticalAlignment="Center"/><TextBlock Text="CPU" Style="{StaticResource Dim}" Margin="5,0,14,0"/>
+                                                <Ellipse Width="9" Height="9" Fill="#3D8BFF" VerticalAlignment="Center"/><TextBlock Text="GPU" Style="{StaticResource Dim}" Margin="5,0,14,0"/>
+                                                <Ellipse Width="9" Height="9" Fill="#8E7CFF" VerticalAlignment="Center"/><TextBlock Text="RAM" Style="{StaticResource Dim}" Margin="5,0,0,0"/>
+                                            </StackPanel>
+                                        </Grid>
+                                        <local:LineChart x:Name="PerfChart" Grid.Row="1"/>
+                                    </Grid>
+                                </Border>
+                                <Border Grid.Column="1" Style="{StaticResource Card}">
+                                    <StackPanel>
+                                        <TextBlock Text="Sıcaklıklar" Style="{StaticResource CardTitle}" Margin="0,0,0,10"/>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                            <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                                            <TextBlock Text="CPU" Style="{StaticResource Dim}" Margin="0,5,20,5"/><TextBlock x:Name="HTempCpu" Grid.Column="1" Text="—" FontWeight="SemiBold" HorizontalAlignment="Right" Margin="0,5"/>
+                                            <TextBlock Grid.Row="1" Text="GPU" Style="{StaticResource Dim}" Margin="0,5,20,5"/><TextBlock x:Name="HTempGpu" Grid.Row="1" Grid.Column="1" Text="—" FontWeight="SemiBold" HorizontalAlignment="Right" Margin="0,5"/>
+                                            <TextBlock Grid.Row="2" Text="Anakart" Style="{StaticResource Dim}" Margin="0,5,20,5"/><TextBlock Grid.Row="2" Grid.Column="1" Text="—" FontWeight="SemiBold" HorizontalAlignment="Right" Margin="0,5"/>
+                                        </Grid>
+                                        <Button Content="Sistemi Optimize Et" Style="{StaticResource Pill}" Height="34" Margin="0,12,0,0" Click="OnOptimize"/>
+                                        <TextBlock x:Name="OptimizeText" Style="{StaticResource Dim}" TextWrapping="Wrap" FontSize="11.5" Margin="0,8,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+                        </Grid>
+
+                        <Border x:Name="SysKasa" Visibility="Collapsed" Style="{StaticResource Card}" Padding="14">
                             <Grid>
                                 <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                                <local:PcCaseVisual x:Name="CaseView" Margin="6"/>
-                                <TextBlock Grid.Row="1" Text="Canlı görünüm: fanlar işlemci yüküne göre hızlanır" Style="{StaticResource Dim}" FontSize="11" TextWrapping="Wrap" TextAlignment="Center" Margin="0,4,0,2"/>
+                                <local:PcCaseVisual x:Name="CaseView" MaxWidth="460" Margin="6"/>
+                                <TextBlock Grid.Row="1" Text="Canlı görünüm: fanlar işlemci yüküne göre hızlanır" Style="{StaticResource Dim}" FontSize="12" TextAlignment="Center" Margin="0,4,0,0"/>
                             </Grid>
                         </Border>
-                        <Grid Grid.Column="1">
+
+                        <ScrollViewer x:Name="SysRapor" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                            <Grid>
                             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="1.35*"/></Grid.ColumnDefinitions>
 
@@ -716,6 +713,7 @@
                                 </StackPanel>
                             </Border>
                         </Grid>
+                        </ScrollViewer>
                     </Grid>
                 </Grid>
             </Border>
@@ -772,7 +770,7 @@
                         <RadioButton x:Name="TabBtnSes" Style="{StaticResource Tab}" GroupName="tabs" Content="Ses" Tag="Ses" Checked="OnTabChanged"/>
                         <RadioButton x:Name="TabBtnMik" Style="{StaticResource Tab}" GroupName="tabs" Content="Mikrofon" Tag="Mikrofon" Checked="OnTabChanged"/>
                         <RadioButton x:Name="TabBtnGor" Style="{StaticResource Tab}" GroupName="tabs" Content="Görünüm" Tag="Görünüm" Checked="OnTabChanged"/>
-                        <RadioButton x:Name="TabBtnPerf" Style="{StaticResource Tab}" GroupName="tabs" Content="Performans" Tag="Performans" Checked="OnTabChanged"/>
+                        <RadioButton x:Name="TabBtnPerf" Style="{StaticResource Tab}" GroupName="tabs" Content="Oyun Modu" Tag="Performans" Checked="OnTabChanged"/>
                         <RadioButton x:Name="TabBtnGiz" Style="{StaticResource Tab}" GroupName="tabs" Content="Gizlilik" Tag="Gizlilik" Checked="OnTabChanged"/>
                     </StackPanel>
                     <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
@@ -920,6 +918,27 @@
                             </StackPanel>
 
                             <StackPanel x:Name="TabPerformans" Visibility="Collapsed">
+                                <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,10">
+                                    <StackPanel>
+                                        <TextBlock Text="Performans Modu" FontSize="15" FontWeight="SemiBold"/>
+                                        <TextBlock Text="Aria'nın kendi animasyonlarının ve arka plan işlerinin ne kadar kaynak kullanacağını seçer." Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,2,0,8"/>
+                                        <StackPanel Orientation="Horizontal">
+                                            <RadioButton x:Name="PerfBalanced" GroupName="perfmode" Style="{StaticResource Tab}" Content="Dengeli" Checked="OnPerfMode"/>
+                                            <RadioButton x:Name="PerfHigh" GroupName="perfmode" Style="{StaticResource Tab}" Content="Yüksek Performans" Checked="OnPerfMode"/>
+                                            <RadioButton x:Name="PerfQuality" GroupName="perfmode" Style="{StaticResource Tab}" Content="Kalite" Checked="OnPerfMode"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,10">
+                                    <Grid>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="Oyunda Yüksek Performans Güç Planı" FontSize="15" FontWeight="SemiBold"/>
+                                            <TextBlock Text="Oyun algılanınca Windows güç planı Yüksek Performans'a geçer, oyun bitince eskisine döner." Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,2,60,0"/>
+                                        </StackPanel>
+                                        <CheckBox x:Name="PowerPlanCheck" Style="{StaticResource Switch}" HorizontalAlignment="Right" VerticalAlignment="Center" Checked="OnPowerPlanToggle" Unchecked="OnPowerPlanToggle"/>
+                                    </Grid>
+                                </Border>
+
                                 <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,10">
                                 <Grid>
                                     <StackPanel VerticalAlignment="Center">
