@@ -21,6 +21,7 @@
     <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.*" />
     <PackageReference Include="NAudio" Version="2.2.1" />
     <PackageReference Include="Vosk" Version="0.3.38" />
+    <PackageReference Include="QRCoder" Version="1.*" />
     <PackageReference Include="System.Speech" Version="8.0.0" />
     <Resource Include="Assets\*.png" />
     <Resource Include="Assets\*.jpg" />

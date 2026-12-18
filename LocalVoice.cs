@@ -16,7 +16,10 @@ public static class LocalVoice
         var s = new SpeechSynthesizer();
         try
         {
-            var v = s.GetInstalledVoices().FirstOrDefault(x => x.Enabled && x.VoiceInfo.Culture.Name.StartsWith("tr"));
+            var voices = s.GetInstalledVoices().Where(x => x.Enabled).ToList();
+            var v = voices.FirstOrDefault(x => x.VoiceInfo.Culture.Name.StartsWith("tr") && x.VoiceInfo.Gender == VoiceGender.Female)
+                    ?? voices.FirstOrDefault(x => x.VoiceInfo.Culture.Name.StartsWith("tr"))
+                    ?? voices.FirstOrDefault(x => x.VoiceInfo.Gender == VoiceGender.Female);
             if (v != null) s.SelectVoice(v.VoiceInfo.Name);
         }
         catch { }

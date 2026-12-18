@@ -60,6 +60,8 @@ public partial class MainWindow
         _toolHost.Plugin = (name, start) => Dispatcher.Invoke(() => PluginControl(name, start));
         _tools = new ToolRunner(_toolHost);
         RegisterHotkeys();
+        InitWakeExtras();
+        InitRemote();
     }
 
     async Task<(string said, string reply)> RunAgentAsync(string userText, byte[]? audio)
@@ -202,6 +204,7 @@ public partial class MainWindow
         if (PageSettings.Visibility == Visibility.Visible && TabMikrofon.Visibility == Visibility.Visible) UpdateWakeStatus();
         if (tick % 2 == 0 && _clipWatch && !_gameMode) CheckClipboard();
         if (tick % 3 == 0) CheckGameMode();
+        if (tick % 20 == 7) WakeWatchdog();
         if (tick % 60 == 5) Watchdog();
         if (tick % 120 == 10) _ = CheckWatchesAsync();
     }
@@ -427,6 +430,10 @@ public partial class MainWindow
         AnimCheck.IsChecked = Perf.Anim;
         TopmostCheck.IsChecked = Topmost;
         PowerPlanCheck.IsChecked = Prefs.GetBool("gamepower", false);
+        var ws = Prefs.Get("wakesens") ?? "1";
+        SensLow.IsChecked = ws == "0";
+        SensHigh.IsChecked = ws == "2";
+        SensNormal.IsChecked = ws != "0" && ws != "2";
         var pm = Prefs.Get("perfmode") ?? "0";
         PerfHigh.IsChecked = pm == "1";
         PerfQuality.IsChecked = pm == "2";

@@ -101,6 +101,9 @@ public static class ToolDefs
 public sealed class ToolRunner
 {
     readonly ToolHost _h;
+    /// <summary>Telefondan gelen isteklerde tehlikeli araçlar kapalıdır.</summary>
+    public bool Remote;
+    static readonly HashSet<string> RemoteBlocked = new() { "delete_file", "close_app", "type_text", "get_clipboard", "set_clipboard", "clipboard_history", "read_aloud" };
     public ToolRunner(ToolHost host) => _h = host;
 
     static readonly string[] Protected =
@@ -157,6 +160,7 @@ public sealed class ToolRunner
 
     async Task<string> DispatchAsync(string name, JsonElement a)
     {
+        if (Remote && RemoteBlocked.Contains(name)) return "Bu işlem güvenlik için telefondan yapılamaz.";
         switch (name)
         {
             case "open_app": return await OpenAppAsync(S(a, "name"));

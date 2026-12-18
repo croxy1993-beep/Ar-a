@@ -31,9 +31,11 @@ public partial class MainWindow : Window
     string _style = DefaultStyle;
     static readonly string[] Voices =
     {
-        "Kore", "Puck", "Zephyr", "Charon", "Fenrir", "Leda", "Orus", "Aoede", "Callirrhoe", "Autonoe",
-        "Enceladus", "Iapetus", "Umbriel", "Algieba", "Despina", "Erinome", "Algenib", "Rasalgethi", "Laomedeia", "Achernar",
-        "Alnilam", "Schedar", "Gacrux", "Pulcherrima", "Achird", "Zubenelgenubi", "Vindemiatrix", "Sadachbia", "Sadaltager", "Sulafat"
+        // genellikle kadın sesi olarak duyulanlar önce
+        "Kore", "Zephyr", "Leda", "Aoede", "Callirrhoe", "Autonoe", "Despina", "Erinome", "Laomedeia", "Achernar",
+        "Gacrux", "Pulcherrima", "Vindemiatrix", "Sulafat",
+        "Puck", "Charon", "Fenrir", "Orus", "Enceladus", "Iapetus", "Umbriel", "Algieba", "Algenib", "Rasalgethi",
+        "Alnilam", "Schedar", "Achird", "Zubenelgenubi", "Sadachbia", "Sadaltager"
     };
 
     public MainWindow()
@@ -177,6 +179,7 @@ public partial class MainWindow : Window
         Input.Focus();
         _ = StartWakeAsync();
         _ = CheckUpdateAsync(manual: false);
+        AskStartupOnce();
     }
 
     async Task LoadModelsAsync()
@@ -349,6 +352,7 @@ public partial class MainWindow : Window
     {
         if (_gemini is null || (!_speak && !force)) return;
         _wake?.Pause(); // Aria kendi sesini "Aria" sanmasın
+        _speaking = true;
         try
         {
             StatusText.Text = "Konuşuyor";
@@ -394,6 +398,7 @@ public partial class MainWindow : Window
         {
             SetState(AriaState.Idle);
             if (StatusText.Text == "Konuşuyor") StatusText.Text = "Sistem Çevrimiçi";
+            _speaking = false;
             if (_wakeOn) _wake?.Resume();
         }
     }
@@ -469,6 +474,7 @@ public partial class MainWindow : Window
         _wake.Resume();
         _wakeError = null;
         HeardText.Text = "Aria dinliyor";
+        if (_tray != null) _tray.Text = "Aria · dinliyor";
     }
 
     async Task OnWakeAsync(string cmd)

@@ -27,6 +27,8 @@ public sealed class SapiWakeService : IWake
     public event Action<string>? Heard;
     public string? Error { get; private set; }
     public double Level => 0;
+    public bool Running => _running;
+    public DateTime LastAudio => DateTime.Now;
     public string Engine => "Windows tanıma (yedek)";
 
     public bool Init()

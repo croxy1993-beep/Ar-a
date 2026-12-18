@@ -18,6 +18,8 @@ public interface IWake : IDisposable
     string? Error { get; }
     double Level { get; }
     string Engine { get; }
+    bool Running { get; }
+    DateTime LastAudio { get; }
     void Resume();
     void Pause();
 }
@@ -43,6 +45,10 @@ public sealed class VoskWakeService : IWake
     public event Action<string>? Heard;
     public string? Error { get; private set; }
     public double Level { get; private set; }
+    public bool Running => _running;
+    public DateTime LastAudio { get; private set; } = DateTime.Now;
+    /// <summary>0 düşük, 1 normal, 2 yüksek hassasiyet.</summary>
+    public static int Sensitivity = 1;
     public string Engine => "Vosk (Türkçe, yerel)";
 
     public async Task<bool> InitAsync(Action<string> status)
@@ -103,6 +109,7 @@ public sealed class VoskWakeService : IWake
             _feeding = false; _hang = 0;
             _wi = new WaveInEvent { WaveFormat = new WaveFormat(16000, 16, 1), BufferMilliseconds = 100 };
             _wi.DataAvailable += OnData;
+            _wi.RecordingStopped += (_, e) => { if (_running && e.Exception != null) { Error = e.Exception.Message; _running = false; } };
             _wi.StartRecording();
             _running = true;
         }
@@ -126,7 +133,9 @@ public sealed class VoskWakeService : IWake
         for (int i = 0; i < n; i++) { short v = BitConverter.ToInt16(e.Buffer, i * 2); sum += (double)v * v; }
         double rms = n > 0 ? Math.Sqrt(sum / n) : 0;
         Level = rms;
-        bool loud = rms > Math.Max(450, _floor * 3);
+        LastAudio = DateTime.Now;
+        double thr = Sensitivity switch { 0 => Math.Max(700, _floor * 4), 2 => Math.Max(300, _floor * 2), _ => Math.Max(450, _floor * 3) };
+        bool loud = rms > thr;
         if (!loud) _floor = _floor * 0.98 + rms * 0.02;
         if (loud) _hang = 10;
 

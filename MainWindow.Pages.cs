@@ -69,7 +69,7 @@ public partial class MainWindow
             case PageId.Settings:
                 RefreshSettings();
                 if (TabBtnGenel.IsChecked != true && TabBtnSes.IsChecked != true && TabBtnMik.IsChecked != true
-                    && TabBtnGor.IsChecked != true && TabBtnPerf.IsChecked != true && TabBtnGiz.IsChecked != true)
+                    && TabBtnGor.IsChecked != true && TabBtnPerf.IsChecked != true && TabBtnGiz.IsChecked != true && TabBtnTel.IsChecked != true)
                     TabBtnGenel.IsChecked = true;
                 break;
             case PageId.About:
@@ -97,11 +97,13 @@ public partial class MainWindow
         TabGorunum.Visibility = key == "Görünüm" ? Visibility.Visible : Visibility.Collapsed;
         TabPerformans.Visibility = key == "Performans" ? Visibility.Visible : Visibility.Collapsed;
         TabGizlilik.Visibility = key == "Gizlilik" ? Visibility.Visible : Visibility.Collapsed;
+        TabTelefon.Visibility = key == "Telefon" ? Visibility.Visible : Visibility.Collapsed;
+        if (key == "Telefon") RefreshRemoteUi();
     }
 
     void SelectTab(string key)
     {
-        var rb = key switch { "Ses" => TabBtnSes, "Mikrofon" => TabBtnMik, "Görünüm" => TabBtnGor, "Performans" => TabBtnPerf, "Gizlilik" => TabBtnGiz, _ => TabBtnGenel };
+        var rb = key switch { "Ses" => TabBtnSes, "Mikrofon" => TabBtnMik, "Görünüm" => TabBtnGor, "Performans" => TabBtnPerf, "Gizlilik" => TabBtnGiz, "Telefon" => TabBtnTel, _ => TabBtnGenel };
         rb.IsChecked = true;
     }
 

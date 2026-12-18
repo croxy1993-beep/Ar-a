@@ -772,6 +772,7 @@
                         <RadioButton x:Name="TabBtnGor" Style="{StaticResource Tab}" GroupName="tabs" Content="Görünüm" Tag="Görünüm" Checked="OnTabChanged"/>
                         <RadioButton x:Name="TabBtnPerf" Style="{StaticResource Tab}" GroupName="tabs" Content="Oyun Modu" Tag="Performans" Checked="OnTabChanged"/>
                         <RadioButton x:Name="TabBtnGiz" Style="{StaticResource Tab}" GroupName="tabs" Content="Gizlilik" Tag="Gizlilik" Checked="OnTabChanged"/>
+                        <RadioButton x:Name="TabBtnTel" Style="{StaticResource Tab}" GroupName="tabs" Content="Telefon" Tag="Telefon" Checked="OnTabChanged"/>
                     </StackPanel>
                     <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
                         <Grid Margin="0,0,10,0">
@@ -855,6 +856,7 @@
                                 <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,10">
                                     <StackPanel>
                                         <TextBlock Text="Ses Seçenekleri" FontSize="15" FontWeight="SemiBold"/>
+                                        <TextBlock Text="Listenin üstündeki sesler genellikle kadın sesi olarak duyuluyor. Dinleyip seç." Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,2,0,0"/>
                                         <ListBox x:Name="VoiceList" Height="150" Margin="0,8,0,0" Background="Transparent" BorderBrush="#334A7BDF" Foreground="#EAF2FF" SelectionChanged="OnVoicePicked"/>
                                         <TextBlock Text="Ses Tonu (konuşma tarzı)" Style="{StaticResource Dim}" Margin="0,12,0,6"/>
                                         <TextBox x:Name="StyleBox" Background="#0A1330" Foreground="#EAF2FF" BorderBrush="#334A7BDF" Padding="8,6" TextWrapping="Wrap" LostFocus="OnStyleChanged"/>
@@ -882,6 +884,17 @@
                                         </Border>
                                         <TextBlock Text="Konuşunca çubuk hareket etmeli. Etmiyorsa Windows yanlış mikrofonu kullanıyor olabilir." Style="{StaticResource Dim}" FontSize="11" TextWrapping="Wrap" Margin="0,6,0,0"/>
                                         <TextBlock x:Name="HeardLast" Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,10">
+                                    <StackPanel>
+                                        <TextBlock Text="Dinleme Hassasiyeti" FontSize="15" FontWeight="SemiBold"/>
+                                        <TextBlock Text="Sessiz odada Yüksek, gürültülü ortamda Düşük seç. Aria seni duymuyorsa Yüksek'i dene." Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,2,0,8"/>
+                                        <StackPanel Orientation="Horizontal">
+                                            <RadioButton x:Name="SensLow" GroupName="sens" Style="{StaticResource Tab}" Content="Düşük" Checked="OnWakeSens"/>
+                                            <RadioButton x:Name="SensNormal" GroupName="sens" Style="{StaticResource Tab}" Content="Normal" Checked="OnWakeSens"/>
+                                            <RadioButton x:Name="SensHigh" GroupName="sens" Style="{StaticResource Tab}" Content="Yüksek" Checked="OnWakeSens"/>
+                                        </StackPanel>
                                     </StackPanel>
                                 </Border>
                                 <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,10">
@@ -966,6 +979,28 @@
                                     <CheckBox x:Name="ClipCheck" Style="{StaticResource Switch}" HorizontalAlignment="Right" VerticalAlignment="Center" Checked="OnClipToggle" Unchecked="OnClipToggle"/>
                                 </Grid>
                             </Border>
+                            </StackPanel>
+
+                            <StackPanel x:Name="TabTelefon" Visibility="Collapsed">
+                                <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,10">
+                                    <Grid>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="Telefondan Kontrol" FontSize="15" FontWeight="SemiBold"/>
+                                            <TextBlock Text="Aynı Wi-Fi'deki telefonundan Aria'ya yaz, müzik, ses ve oyun modunu uzaktan yönet." Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,2,60,0"/>
+                                        </StackPanel>
+                                        <CheckBox x:Name="RemoteCheck" Style="{StaticResource Switch}" HorizontalAlignment="Right" VerticalAlignment="Center" Checked="OnRemoteToggle" Unchecked="OnRemoteToggle"/>
+                                    </Grid>
+                                </Border>
+                                <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,10">
+                                    <StackPanel>
+                                        <TextBlock Text="Bağlanmak için QR kodu telefonunun kamerasıyla okut" FontSize="15" FontWeight="SemiBold"/>
+                                        <Image x:Name="QrImage" Width="230" Height="230" HorizontalAlignment="Left" Margin="0,12,0,0" Visibility="Collapsed" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                                        <TextBlock x:Name="RemoteUrlText" Style="{StaticResource Dim}" TextWrapping="Wrap" FontSize="11" Margin="0,8,0,0"/>
+                                        <TextBlock x:Name="RemoteStatus" Style="{StaticResource Dim}" Margin="0,6,0,0"/>
+                                        <Button Content="Yeni anahtar üret" Style="{StaticResource Pill}" Height="32" Margin="0,10,0,0" HorizontalAlignment="Left" Click="OnRemoteNewKey"/>
+                                        <TextBlock Text="Telefon ve bilgisayar aynı Wi-Fi ağında olmalı. Yeni anahtar üretirsen eski QR kodlar çalışmaz. Dosya silme, uygulama kapatma, yazma ve pano okuma gibi riskli işlemler telefondan yapılamaz." Style="{StaticResource Dim}" TextWrapping="Wrap" FontSize="11.5" Margin="0,10,0,0"/>
+                                    </StackPanel>
+                                </Border>
                             </StackPanel>
 
                             <StackPanel x:Name="TabGizlilik" Visibility="Collapsed">
