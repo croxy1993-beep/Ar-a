@@ -27,7 +27,7 @@ public partial class MainWindow : Window
     string? _ttsModel;
     bool _speak = true;
     string _voice = "Kore";
-    const string DefaultStyle = "sakin, güven veren, kısa ve net konuşan bir asistan";
+    const string DefaultStyle = "genç, sıcak ve doğal bir kadın sesiyle, hafifçe gülümseyerek, arkadaşça konuşan bir asistan";
     string _style = DefaultStyle;
     static readonly string[] Voices =
     {
@@ -53,6 +53,7 @@ public partial class MainWindow : Window
     {
         Glow.State = s;
         Bars.State = s;
+        Avatar.State = s;
     }
 
     // ---- Saat, sistem, ağ, hava durumu ----
@@ -73,14 +74,7 @@ public partial class MainWindow : Window
             var cpu = SystemStats.Cpu();
             var (ramP, used, total) = SystemStats.Ram();
             PerfChart.Add(cpu, TempService.GpuLoad ?? 0, ramP);
-            if (HomeLeft.Visibility == Visibility.Visible)
-            {
-                CpuGauge.Value = cpu;
-                CpuPct.Text = $"%{cpu:0}";
-                PerfText.Text = $"%{cpu:0}";
-                Spark.Add(cpu);
-                RamVal.Text = $"{used:0.0} GB / {total:0.0} GB";
-            }
+            UpdateHome(cpu, ramP);
             UpdateSystemPage(cpu);
             UpdateMeasure(cpu);
             if (tick % 10 == 1) UpdateDisk();
@@ -387,7 +381,12 @@ public partial class MainWindow : Window
                 catch (Exception ex) { ActionLog.Add("yerel ses hatası: " + ex.Message); }
             }
 
-            if (!done) await LocalVoice.SpeakAsync(text.Length > maxChars ? text[..maxChars] : text);
+            if (!done)
+            {
+                _mouth = 2;
+                await LocalVoice.SpeakAsync(text.Length > maxChars ? text[..maxChars] : text);
+                _mouth = 0;
+            }
         }
         catch (Exception ex)
         {
@@ -399,6 +398,8 @@ public partial class MainWindow : Window
             SetState(AriaState.Idle);
             if (StatusText.Text == "Konuşuyor") StatusText.Text = "Sistem Çevrimiçi";
             _speaking = false;
+            _mouth = 0;
+            _env = null;
             if (_wakeOn) _wake?.Resume();
         }
     }

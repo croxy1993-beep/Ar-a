@@ -29,9 +29,7 @@ public partial class MainWindow
     {
         _page = p;
         bool home = p == PageId.Home;
-        HomeLeft.Visibility = home ? Visibility.Visible : Visibility.Collapsed;
-        HomeCenter.Visibility = home ? Visibility.Visible : Visibility.Collapsed;
-        HomeRight.Visibility = home ? Visibility.Visible : Visibility.Collapsed;
+        HomeGrid.Visibility = home ? Visibility.Visible : Visibility.Collapsed;
 
         var pages = new (Border page, PageId id)[]
         {
@@ -54,8 +52,8 @@ public partial class MainWindow
         var navs = new[] { (NavHome, PageId.Home), (NavAssistant, PageId.Assistant), (NavSystem, PageId.SystemInfo), (NavPlugins, PageId.Plugins), (NavSettings, PageId.Settings), (NavAbout, PageId.About) };
         foreach (var (btn, id) in navs)
         {
-            btn.Background = id == p ? Hex("#403D8BFF") : Brushes.Transparent;
-            btn.BorderBrush = id == p ? Hex("#A03D8BFF") : Brushes.Transparent;
+            btn.Background = id == p ? Hex("#408A3DFF") : Brushes.Transparent;
+            btn.BorderBrush = id == p ? Hex("#A08A3DFF") : Brushes.Transparent;
         }
 
         switch (p)
@@ -324,5 +322,118 @@ public partial class MainWindow
         int mode = PerfHigh.IsChecked == true ? 1 : PerfQuality.IsChecked == true ? 2 : 0;
         Prefs.Set("perfmode", mode.ToString());
         ApplyPerfMode(mode);
+    }
+
+    // ---- Yeni ana panel ----
+    sealed class ProcRow
+    {
+        public string Name { get; set; } = "";
+        public string PctText { get; set; } = "";
+        public double BarWidth { get; set; }
+    }
+
+    sealed class LogRow
+    {
+        public string Time { get; set; } = "";
+        public string Text { get; set; } = "";
+    }
+
+    int _homeTick;
+    bool _homeInfoSet;
+
+    static string WindowsName()
+    {
+        const string key = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion";
+        var name = RegStr(key, "ProductName");
+        int.TryParse(RegStr(key, "CurrentBuild"), out var build);
+        if (build >= 22000) name = name.Replace("Windows 10", "Windows 11");
+        return (name.Length > 0 ? name : "Windows") + (Environment.Is64BitOperatingSystem ? " · 64 Bit" : " · 32 Bit");
+    }
+
+    void UpdateHome(double cpu, int ramPct)
+    {
+        if (HomeGrid.Visibility != Visibility.Visible) return;
+        double disk = DiskPercent();
+        XRingCpu.Value = cpu; XTxtCpu.Text = $"%{cpu:0}";
+        XRingRam.Value = ramPct; XTxtRam.Text = $"%{ramPct}";
+        XRingDisk.Value = disk; XTxtDisk.Text = $"%{disk:0}";
+        var ts = TimeSpan.FromMilliseconds(Environment.TickCount64);
+        XUptime.Text = $"Uptime {(int)ts.TotalHours:00}:{ts.Minutes:00}:{ts.Seconds:00}";
+        if (!_homeInfoSet) { _homeInfoSet = true; XWin.Text = WindowsName(); }
+
+        bool phoneOn = _remote?.IsRunning == true;
+        PhoneState.Text = phoneOn ? "Açık, bağlanmaya hazır" : "Bağlı Değil";
+        PhoneDot.Fill = Hex(phoneOn ? "#3DFF8B" : "#FF6BFC");
+
+        if (++_homeTick % 5 == 1) { RefreshProcs(); RefreshRecent(); }
+    }
+
+    static (string name, double mb) Mem(Process p)
+    {
+        try { return (p.ProcessName, p.WorkingSet64 / 1048576.0); }
+        catch { return ("", 0); }
+    }
+
+    void RefreshProcs()
+    {
+        try
+        {
+            var (_, _, totalGb) = SystemStats.Ram();
+            double totalMb = Math.Max(1, totalGb * 1024);
+            ProcList.ItemsSource = Process.GetProcesses().Select(Mem).Where(x => x.name.Length > 0)
+                .OrderByDescending(x => x.mb).Take(4)
+                .Select(x => new ProcRow
+                {
+                    Name = x.name + ".exe",
+                    PctText = $"%{x.mb / totalMb * 100:0.0}",
+                    BarWidth = Math.Min(110, x.mb / totalMb * 100 * 9)
+                }).ToList();
+        }
+        catch { }
+    }
+
+    void RefreshRecent()
+    {
+        var rows = new List<LogRow>();
+        foreach (var l in ActionLog.Tail(4).Split('\n', StringSplitOptions.RemoveEmptyEntries).Reverse())
+        {
+            if (l.Length >= 22 && char.IsDigit(l[0])) rows.Add(new LogRow { Time = l.Substring(11, 5), Text = l[21..].Trim() });
+            else rows.Add(new LogRow { Time = "", Text = l });
+        }
+        RecentList.ItemsSource = rows;
+    }
+
+    void OnChip(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement fe && fe.Tag is string t)
+        {
+            Input.Text = t;
+            OnSend(sender, e);
+        }
+    }
+
+    async void OnStartHere(object sender, RoutedEventArgs e)
+    {
+        if (await VoiceTurnAsync()) await FollowUpsAsync();
+    }
+
+    void OnNavPhone(object sender, RoutedEventArgs e)
+    {
+        ShowPage(PageId.Settings);
+        SelectTab("Telefon");
+    }
+
+    void OnTile(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement fe || fe.Tag is not string t) return;
+        switch (t)
+        {
+            case "plugins": ShowPage(PageId.Plugins); break;
+            case "files": OnQuickFile(sender, e); break;
+            case "tasks": ShowPage(PageId.Assistant); Input.Text = "Rutinlerimi listele"; Input.Focus(); break;
+            case "voice": ShowPage(PageId.Settings); SelectTab("Mikrofon"); break;
+            case "pc": ShowPage(PageId.SystemInfo); break;
+            case "phone": ShowPage(PageId.Settings); SelectTab("Telefon"); break;
+        }
     }
 }

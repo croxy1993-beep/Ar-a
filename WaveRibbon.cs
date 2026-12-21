@@ -13,8 +13,8 @@ public sealed class WaveRibbon : FrameworkElement
 {
     static readonly Color[] Colors =
     {
-        Color.FromRgb(0x4F, 0xE3, 0xC1), Color.FromRgb(0x6C, 0x8C, 0xFF),
-        Color.FromRgb(0xB0, 0x7C, 0xFF), Color.FromRgb(0xFF, 0x8F, 0xB1), Color.FromRgb(0x4F, 0xE3, 0xC1)
+        Color.FromRgb(79, 227, 193), Color.FromRgb(194, 108, 255),
+        Color.FromRgb(255, 124, 229), Color.FromRgb(255, 143, 177), Color.FromRgb(79, 227, 193)
     };
 
     readonly Pen[] _thin = new Pen[Colors.Length];

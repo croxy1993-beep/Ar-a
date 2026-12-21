@@ -13,16 +13,16 @@
                 <Border x:Name="Bar" Width="0" CornerRadius="3" HorizontalAlignment="Left">
                     <Border.Background>
                         <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                            <GradientStop Color="#3D8BFF" Offset="0"/>
-                            <GradientStop Color="#5FD4FF" Offset="1"/>
+                            <GradientStop Color="#8A3DFF" Offset="0"/>
+                            <GradientStop Color="#6A5FFF" Offset="1"/>
                         </LinearGradientBrush>
                     </Border.Background>
-                    <Border.Effect><DropShadowEffect Color="#3D8BFF" BlurRadius="12" ShadowDepth="0" Opacity="0.9"/></Border.Effect>
+                    <Border.Effect><DropShadowEffect Color="#8A3DFF" BlurRadius="12" ShadowDepth="0" Opacity="0.9"/></Border.Effect>
                 </Border>
             </Border>
-            <TextBlock x:Name="Pct" Grid.Column="1" Text="%0" Foreground="#CFE6FF" FontSize="15" Margin="16,0,0,0" VerticalAlignment="Center"/>
+            <TextBlock x:Name="Pct" Grid.Column="1" Text="%0" Foreground="#DECFFF" FontSize="15" Margin="16,0,0,0" VerticalAlignment="Center"/>
         </Grid>
-        <TextBlock Text="Aria başlatılıyor..." Foreground="#CFE6FF" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,18"
+        <TextBlock Text="Aria başlatılıyor..." Foreground="#DECFFF" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,18"
                    FontFamily="Segoe UI Variable Text, Segoe UI"/>
     </Grid>
 </Window>

@@ -244,22 +244,22 @@ public static class RemotePage
 <!doctype html>
 <html lang="tr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#020611"><title>Aria</title>
+<meta name="theme-color" content="#0A0211"><title>Aria</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#020611 radial-gradient(circle at 50% -10%,#10234f,#020611 60%);color:#eaf2ff;font-family:system-ui,Segoe UI,sans-serif;min-height:100vh;display:flex;flex-direction:column}
+*{box-sizing:border-box}body{margin:0;background:#0A0211 radial-gradient(circle at 50% -10%,#2F104F,#0A0211 60%);color:#F3EAFF;font-family:system-ui,Segoe UI,sans-serif;min-height:100vh;display:flex;flex-direction:column}
 header{padding:18px 18px 8px;display:flex;align-items:center;gap:12px}
-.logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#3d8bff,#5fd4ff);display:grid;place-items:center;font-weight:700;color:#04101f}
-h1{font-size:19px;margin:0;letter-spacing:4px}small{color:#8fb0e8;display:block;letter-spacing:1px;font-size:11px}
-#st{margin-left:auto;font-size:12px;color:#5fd4ff}
+.logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#8A3DFF,#6A5FFF);display:grid;place-items:center;font-weight:700;color:#0E041F}
+h1{font-size:19px;margin:0;letter-spacing:4px}small{color:#B58FE8;display:block;letter-spacing:1px;font-size:11px}
+#st{margin-left:auto;font-size:12px;color:#6A5FFF}
 #log{flex:1;overflow:auto;padding:10px 16px;display:flex;flex-direction:column;gap:8px}
 .b{max-width:86%;padding:10px 14px;border-radius:14px;font-size:15px;line-height:1.4;white-space:pre-wrap;word-break:break-word}
-.me{align-self:flex-end;background:#2b6bff55;border:1px solid #3d8bff66}.ai{align-self:flex-start;background:#04102999;border:1px solid #3d7bff44}
+.me{align-self:flex-end;background:#2b6BFF55;border:1px solid #3d8BFF66}.ai{align-self:flex-start;background:#04651099;border:1px solid #3d7BFF44}
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:6px 16px}
-.grid button{background:#0e2250;border:1px solid #3d7bff55;color:#cfe3ff;padding:11px 4px;border-radius:12px;font-size:12.5px}
-.grid button:active{background:#2b6bff}
+.grid button{background:#2F0E50;border:1px solid #3d7BFF55;color:#E1CFFF;padding:11px 4px;border-radius:12px;font-size:12.5px}
+.grid button:active{background:#952BFF}
 form{display:flex;gap:8px;padding:8px 16px calc(14px + env(safe-area-inset-bottom))}
-input{flex:1;background:#0a1330;border:1px solid #3d7bff66;color:#eaf2ff;border-radius:22px;padding:13px 16px;font-size:16px;outline:none}
-form button{background:linear-gradient(90deg,#5fd4ff,#3d8bff);border:0;border-radius:22px;padding:0 20px;font-weight:700;color:#04101f}
+input{flex:1;background:#1F0A30;border:1px solid #3d7BFF66;color:#F3EAFF;border-radius:22px;padding:13px 16px;font-size:16px;outline:none}
+form button{background:linear-gradient(90deg,#6A5FFF,#8A3DFF);border:0;border-radius:22px;padding:0 20px;font-weight:700;color:#0E041F}
 </style></head><body>
 <header><div class="logo">A</div><div><h1>ARIA</h1><small>TELEFON KONTROLÜ</small></div><span id="st">bağlanıyor…</span></header>
 <div id="log"></div>

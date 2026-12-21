@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
+using System.Windows.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Interop;
@@ -20,6 +21,9 @@ public partial class MainWindow
     readonly SemaphoreSlim _speakGate = new(1, 1);
     bool _gameMode, _gameManual, _gameAuto, _autoGame = true, _continuous = true, _clipWatch = true;
     bool _stopSpeak;
+    float[]? _env;
+    DateTime _envStart;
+    int _mouth; // 0 yok, 1 ses eğrisi, 2 yapay (Windows sesi)
     System.Media.SoundPlayer? _player;
     string _lastClip = "";
     DateTime _lastWatchdog = DateTime.MinValue;
@@ -62,6 +66,27 @@ public partial class MainWindow
         RegisterHotkeys();
         InitWakeExtras();
         InitRemote();
+        SideVersion.Text = "ARIA v" + Updater.Current.ToString(3);
+
+        // Avatarın dudak hareketi: çalan sesin seviyesini avatara aktarır
+        var at = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(40) };
+        at.Tick += (_, _) =>
+        {
+            if (!IsVisible || HomeGrid.Visibility != Visibility.Visible) return;
+            double target = 0;
+            if (_mouth == 1 && _env != null)
+            {
+                int idx = (int)((DateTime.Now - _envStart).TotalMilliseconds / 40);
+                target = idx >= 0 && idx < _env.Length ? _env[idx] : 0;
+            }
+            else if (_mouth == 2)
+            {
+                double t = Environment.TickCount64 / 1000.0;
+                target = 0.35 + 0.35 * Math.Abs(Math.Sin(t * 9)) * Math.Abs(Math.Sin(t * 3.1));
+            }
+            Avatar.Level = target;
+        };
+        at.Start();
     }
 
     async Task<(string said, string reply)> RunAgentAsync(string userText, byte[]? audio)
@@ -171,6 +196,9 @@ public partial class MainWindow
                 var wav = await next;
                 if (i + 1 < chunks.Count) next = synth(chunks[i + 1]);
                 if (_stopSpeak) break;
+                _env = WavEnvelope.Compute(wav);
+                _envStart = DateTime.Now;
+                _mouth = 1;
                 await Task.Run(() =>
                 {
                     using var ms = new MemoryStream(wav);
@@ -178,6 +206,7 @@ public partial class MainWindow
                     _player = p;
                     try { p.PlaySync(); } finally { _player = null; }
                 });
+                _mouth = 0;
                 if (_stopSpeak) break;
             }
         }

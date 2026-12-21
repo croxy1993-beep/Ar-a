@@ -17,8 +17,8 @@ public static class Perf
 
 static class Neon
 {
-    public static readonly Color Blue = Color.FromRgb(0x3D, 0x8B, 0xFF);
-    public static readonly Color Cyan = Color.FromRgb(0x5F, 0xD4, 0xFF);
+    public static readonly Color Blue = Color.FromRgb(138, 61, 255);
+    public static readonly Color Cyan = Color.FromRgb(106, 95, 255);
 }
 
 /// <summary>CPU halkası.</summary>
@@ -33,7 +33,7 @@ public sealed class RingGauge : FrameworkElement
         if (s < 10) return;
         var c = new Point(ActualWidth / 2, ActualHeight / 2);
         double r = s / 2 - 6;
-        dc.DrawEllipse(null, new Pen(new SolidColorBrush(Color.FromArgb(90, 0x2A, 0x4C, 0xB0)), 7), c, r, r);
+        dc.DrawEllipse(null, new Pen(new SolidColorBrush(Color.FromArgb(90, 115, 42, 176)), 7), c, r, r);
         if (_v <= 0.5) return;
         var pen = new Pen(new LinearGradientBrush(Neon.Cyan, Neon.Blue, 45), 7) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
         if (_v >= 99.5) { dc.DrawEllipse(null, pen, c, r, r); return; }
@@ -81,7 +81,7 @@ public sealed class Sparkline : FrameworkElement
             c.LineTo(new Point(pts[0].X, h), true, false);
         }
         fill.Freeze();
-        var grad = new LinearGradientBrush(Color.FromArgb(120, 0x3D, 0x8B, 0xFF), Color.FromArgb(0, 0x3D, 0x8B, 0xFF), 90);
+        var grad = new LinearGradientBrush(Color.FromArgb(120, 138, 61, 255), Color.FromArgb(0, 138, 61, 255), 90);
         dc.DrawGeometry(grad, null, fill);
 
         var line = new StreamGeometry();
@@ -105,7 +105,7 @@ public sealed class MiniBars : FrameworkElement
 
     static Brush Make()
     {
-        var b = new LinearGradientBrush(Color.FromRgb(0x2A, 0x6B, 0xFF), Color.FromRgb(0x6F, 0xD8, 0xFF), 0);
+        var b = new LinearGradientBrush(Color.FromRgb(147, 42, 255), Color.FromRgb(121, 111, 255), 0);
         b.Freeze();
         return b;
     }
@@ -181,9 +181,9 @@ public sealed class CoreGlow : FrameworkElement
         var c = new Point(ActualWidth / 2, ActualHeight / 2);
         double R = (ActualWidth / 2) * (0.22 + 0.78 * _k * (0.55 + 0.45 * pulse));
         var glow = new RadialGradientBrush();
-        glow.GradientStops.Add(new GradientStop(Color.FromArgb((byte)(210 * _k), 205, 232, 255), 0));
-        glow.GradientStops.Add(new GradientStop(Color.FromArgb((byte)(100 * _k), 60, 140, 255), 0.35));
-        glow.GradientStops.Add(new GradientStop(Color.FromArgb(0, 30, 90, 255), 1));
+        glow.GradientStops.Add(new GradientStop(Color.FromArgb((byte)(210 * _k), 218, 205, 255), 0));
+        glow.GradientStops.Add(new GradientStop(Color.FromArgb((byte)(100 * _k), 136, 60, 255), 0.35));
+        glow.GradientStops.Add(new GradientStop(Color.FromArgb(0, 150, 30, 255), 1));
         dc.DrawEllipse(glow, null, c, R, R);
         double core = 2.0 + 1.6 * _k;
         dc.DrawEllipse(new SolidColorBrush(Color.FromArgb((byte)(130 + 125 * _k), 255, 255, 255)), null, c, core, core);
@@ -199,9 +199,9 @@ public sealed class PcCaseVisual : FrameworkElement
     double _angle, _last, _speed = 1.2;
     int _fc;
 
-    static readonly Color Blue = Color.FromRgb(0x3D, 0x8B, 0xFF);
-    static readonly Color Cyan = Color.FromRgb(0x5F, 0xD4, 0xFF);
-    static readonly Color Violet = Color.FromRgb(0x8E, 0x7C, 0xFF);
+    static readonly Color Blue = Color.FromRgb(138, 61, 255);
+    static readonly Color Cyan = Color.FromRgb(106, 95, 255);
+    static readonly Color Violet = Color.FromRgb(247, 124, 255);
 
     public PcCaseVisual()
     {
@@ -229,7 +229,7 @@ public sealed class PcCaseVisual : FrameworkElement
         glow.GradientStops.Add(new GradientStop(Color.FromArgb(80, c.R, c.G, c.B), 0.55));
         glow.GradientStops.Add(new GradientStop(Color.FromArgb(0, c.R, c.G, c.B), 1));
         dc.DrawEllipse(glow, null, new Point(cx, cy), r * 1.55, r * 1.55);
-        dc.DrawEllipse(new SolidColorBrush(Color.FromArgb(120, 4, 10, 28)), new Pen(new SolidColorBrush(c), 2.2), new Point(cx, cy), r, r);
+        dc.DrawEllipse(new SolidColorBrush(Color.FromArgb(120, 17, 4, 28)), new Pen(new SolidColorBrush(c), 2.2), new Point(cx, cy), r, r);
         dc.DrawEllipse(null, new Pen(new SolidColorBrush(Color.FromArgb(70, c.R, c.G, c.B)), 1), new Point(cx, cy), r * 0.62, r * 0.62);
         var blade = new SolidColorBrush(Color.FromArgb(165, c.R, c.G, c.B));
         for (int i = 0; i < 7; i++)
@@ -244,7 +244,7 @@ public sealed class PcCaseVisual : FrameworkElement
             }
             dc.DrawGeometry(blade, null, g);
         }
-        dc.DrawEllipse(new SolidColorBrush(Color.FromRgb(5, 10, 26)), new Pen(new SolidColorBrush(c), 1.4), new Point(cx, cy), r * 0.2, r * 0.2);
+        dc.DrawEllipse(new SolidColorBrush(Color.FromRgb(17, 5, 26)), new Pen(new SolidColorBrush(c), 1.4), new Point(cx, cy), r * 0.2, r * 0.2);
     }
 
     protected override void OnRender(DrawingContext dc)
@@ -264,14 +264,14 @@ public sealed class PcCaseVisual : FrameworkElement
         var edge = Lerp(Blue, Cyan, pulse);
 
         var body = new Rect(20, 10, 260, 380);
-        dc.DrawRoundedRectangle(new SolidColorBrush(Color.FromRgb(6, 12, 30)), null, body, 16, 16);
+        dc.DrawRoundedRectangle(new SolidColorBrush(Color.FromRgb(19, 6, 30)), null, body, 16, 16);
         for (int i = 3; i >= 1; i--)
             dc.DrawRoundedRectangle(null, new Pen(new SolidColorBrush(Color.FromArgb((byte)(22 * i), edge.R, edge.G, edge.B)), 3 + i * 4), body, 16, 16);
         dc.DrawRoundedRectangle(null, new Pen(new SolidColorBrush(edge), 2), body, 16, 16);
 
         var glass = new Rect(34, 24, 232, 296);
-        dc.DrawRoundedRectangle(new LinearGradientBrush(Color.FromArgb(210, 8, 24, 64), Color.FromArgb(210, 3, 8, 24), 90),
-            new Pen(new SolidColorBrush(Color.FromArgb(90, 100, 160, 255)), 1), glass, 10, 10);
+        dc.DrawRoundedRectangle(new LinearGradientBrush(Color.FromArgb(210, 37, 8, 64), Color.FromArgb(210, 15, 3, 24), 90),
+            new Pen(new SolidColorBrush(Color.FromArgb(90, 164, 100, 255)), 1), glass, 10, 10);
         var refl = new StreamGeometry();
         using (var c = refl.Open())
         {
@@ -287,7 +287,7 @@ public sealed class PcCaseVisual : FrameworkElement
         Fan(dc, 188, 96, 30, -_angle * 1.1, t, 3);
 
         var gpu = new Rect(128, 186, 132, 54);
-        dc.DrawRoundedRectangle(new SolidColorBrush(Color.FromRgb(10, 22, 56)), new Pen(new SolidColorBrush(Color.FromArgb(200, edge.R, edge.G, edge.B)), 1.4), gpu, 8, 8);
+        dc.DrawRoundedRectangle(new SolidColorBrush(Color.FromRgb(35, 10, 56)), new Pen(new SolidColorBrush(Color.FromArgb(200, edge.R, edge.G, edge.B)), 1.4), gpu, 8, 8);
         Fan(dc, 162, 214, 18, _angle * 1.3, t, 4);
         Fan(dc, 226, 214, 18, -_angle * 1.3, t, 5);
         dc.DrawRoundedRectangle(new SolidColorBrush(Color.FromArgb((byte)(120 + 110 * pulse), Cyan.R, Cyan.G, Cyan.B)), null, new Rect(132, 189, 124, 2.5), 1, 1);
@@ -299,8 +299,8 @@ public sealed class PcCaseVisual : FrameworkElement
         }
 
         var psu = new Rect(34, 326, 232, 50);
-        dc.DrawRoundedRectangle(new SolidColorBrush(Color.FromRgb(4, 8, 22)), new Pen(new SolidColorBrush(Color.FromArgb(80, 100, 160, 255)), 1), psu, 8, 8);
-        var vent = new Pen(new SolidColorBrush(Color.FromArgb(90, 61, 139, 255)), 1.4);
+        dc.DrawRoundedRectangle(new SolidColorBrush(Color.FromRgb(14, 4, 22)), new Pen(new SolidColorBrush(Color.FromArgb(80, 164, 100, 255)), 1), psu, 8, 8);
+        var vent = new Pen(new SolidColorBrush(Color.FromArgb(90, 138, 61, 255)), 1.4);
         for (int i = 0; i < 12; i++) dc.DrawLine(vent, new Point(50 + i * 17, 336), new Point(50 + i * 17, 366));
         dc.DrawRoundedRectangle(new SolidColorBrush(Color.FromArgb((byte)(110 + 120 * pulse), edge.R, edge.G, edge.B)), null, new Rect(40, 379, 220, 3), 1.5, 1.5);
 
@@ -319,7 +319,7 @@ public sealed class StarField : FrameworkElement
     static readonly Brush StarBrush = MakeStar();
     int _fc;
 
-    static Brush MakeStar() { var b = new SolidColorBrush(Color.FromRgb(190, 220, 255)); b.Freeze(); return b; }
+    static Brush MakeStar() { var b = new SolidColorBrush(Color.FromRgb(212, 190, 255)); b.Freeze(); return b; }
 
     public StarField()
     {
@@ -356,8 +356,8 @@ public sealed class StarField : FrameworkElement
             double cy = h * ((i % 2 == 0 ? 0.75 : 0.25) + 0.12 * Math.Cos(t * 0.05 + i));
             double r = Math.Max(w, h) * 0.38;
             var g = new RadialGradientBrush();
-            g.GradientStops.Add(new GradientStop(Color.FromArgb((byte)(34 + 12 * Math.Sin(t * 0.3 + i)), 40, 110, 255), 0));
-            g.GradientStops.Add(new GradientStop(Color.FromArgb(0, 20, 60, 200), 1));
+            g.GradientStops.Add(new GradientStop(Color.FromArgb((byte)(34 + 12 * Math.Sin(t * 0.3 + i)), 142, 40, 255), 0));
+            g.GradientStops.Add(new GradientStop(Color.FromArgb(0, 124, 20, 200), 1));
             dc.DrawEllipse(g, null, new Point(cx, cy), r, r);
         }
 
@@ -377,7 +377,7 @@ public sealed class StarField : FrameworkElement
             double u = cycle / 0.9;
             double sx = w * (0.15 + 0.5 * ((int)(t / 9.0) % 3) * 0.3) + u * w * 0.35;
             double sy = h * 0.12 + u * h * 0.30;
-            var pen = new Pen(new LinearGradientBrush(Color.FromArgb(0, 150, 210, 255), Color.FromArgb(220, 190, 230, 255), 0), 1.6);
+            var pen = new Pen(new LinearGradientBrush(Color.FromArgb(0, 174, 150, 255), Color.FromArgb(220, 202, 190, 255), 0), 1.6);
             dc.PushOpacity(1 - Math.Abs(u - 0.5) * 1.2);
             dc.DrawLine(pen, new Point(sx - 90, sy - 38), new Point(sx, sy));
             dc.Pop();
@@ -393,7 +393,7 @@ public sealed class LineChart : FrameworkElement
     readonly List<double>[] _s = { new(), new(), new() };
     static readonly Color[] Cols =
     {
-        Color.FromRgb(0x5F, 0xD4, 0xFF), Color.FromRgb(0x3D, 0x8B, 0xFF), Color.FromRgb(0x8E, 0x7C, 0xFF)
+        Color.FromRgb(106, 95, 255), Color.FromRgb(138, 61, 255), Color.FromRgb(247, 124, 255)
     };
 
     public void Add(double cpu, double gpu, double ram)
@@ -417,8 +417,8 @@ public sealed class LineChart : FrameworkElement
         if (w < 80 || h < 60) return;
         const double left = 36, bottom = 20, top = 6;
         double pw = w - left - 6, ph = h - bottom - top;
-        var dim = new SolidColorBrush(Color.FromRgb(0x6F, 0x7A, 0x92));
-        var grid = new Pen(new SolidColorBrush(Color.FromArgb(40, 120, 160, 255)), 1);
+        var dim = new SolidColorBrush(Color.FromRgb(128, 111, 146));
+        var grid = new Pen(new SolidColorBrush(Color.FromArgb(40, 188, 120, 255)), 1);
         for (int i = 0; i <= 4; i++)
         {
             double y = top + ph * i / 4;
@@ -448,5 +448,101 @@ public sealed class LineChart : FrameworkElement
             g.Freeze();
             dc.DrawGeometry(null, new Pen(new SolidColorBrush(Cols[k]), 2) { LineJoin = PenLineJoin.Round }, g);
         }
+    }
+}
+
+
+/// <summary>Karakter avatarı: nefes alma, hafif sallanma, kulaklık ışığı. Konuşurken ağız, göz kırpma için ek kareler kullanılır.</summary>
+public sealed class AvatarView : FrameworkElement
+{
+    public AriaState State { get; set; }
+    /// <summary>Ses seviyesi 0..1 (konuşurken ağız ve ışık buna göre hareket eder).</summary>
+    public double Level { get; set; }
+
+    readonly Stopwatch _sw = Stopwatch.StartNew();
+    readonly Random _rnd = new();
+    System.Windows.Media.Imaging.BitmapImage? _base, _blink, _mouthMid, _mouthOpen;
+    double _blinkUntil, _nextBlink = 2.5, _smooth;
+    int _fc;
+
+    static System.Windows.Media.Imaging.BitmapImage? Load(string name)
+    {
+        try { return new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/Assets/" + name, UriKind.Absolute)); }
+        catch { return null; }
+    }
+
+    public AvatarView()
+    {
+        IsHitTestVisible = false;
+        _base = Load("avatar.png");
+        _blink = Load("avatar_blink.png");
+        _mouthMid = Load("avatar_mouth1.png");
+        _mouthOpen = Load("avatar_mouth2.png");
+        Loaded += (_, _) => CompositionTarget.Rendering += OnFrame;
+        Unloaded += (_, _) => CompositionTarget.Rendering -= OnFrame;
+    }
+
+    void OnFrame(object? s, EventArgs e)
+    {
+        if (!IsVisible || Perf.Hidden) return;
+        _fc++;
+        if ((Perf.Low || Perf.ModeLow) && (_fc & 3) != 0) return;
+        if (!Perf.Anim && (_fc & 7) != 0) return;
+        InvalidateVisual();
+    }
+
+    protected override void OnRender(DrawingContext dc)
+    {
+        if (_base is null || ActualWidth < 20 || ActualHeight < 20) return;
+        double t = _sw.Elapsed.TotalSeconds;
+        double iw = _base.PixelWidth, ih = _base.PixelHeight;
+        double sc = Math.Min(ActualWidth / iw, ActualHeight / ih);
+        double w = iw * sc, h = ih * sc;
+        var rect = new Rect((ActualWidth - w) / 2, ActualHeight - h, w, h);
+
+        _smooth += (Level - _smooth) * 0.35;
+        double breathe = 1 + 0.012 * Math.Sin(t * 1.3) + 0.01 * _smooth;
+        double dx = 3 * Math.Sin(t * 0.7);
+        double rot = 0.6 * Math.Sin(t * 0.55);
+        var center = new Point(rect.X + w / 2, rect.Y + h);
+
+        dc.PushTransform(new TranslateTransform(dx, 0));
+        dc.PushTransform(new RotateTransform(rot, center.X, center.Y));
+        dc.PushTransform(new ScaleTransform(breathe, breathe, center.X, center.Y));
+
+        // arkadaki ses halesi
+        double aura = 0.18 + 0.5 * _smooth + (State == AriaState.Listening ? 0.18 : 0);
+        var glow = new RadialGradientBrush();
+        glow.GradientStops.Add(new GradientStop(Color.FromArgb((byte)(Math.Min(1, aura) * 120), 138, 61, 255), 0));
+        glow.GradientStops.Add(new GradientStop(Color.FromArgb(0, 138, 61, 255), 1));
+        dc.DrawEllipse(glow, null, new Point(rect.X + w * 0.45, rect.Y + h * 0.5), w * 0.55, h * 0.7);
+
+        // göz kırpma
+        if (_blink != null && t > _nextBlink)
+        {
+            _blinkUntil = t + 0.14;
+            _nextBlink = t + 2.5 + _rnd.NextDouble() * 3.5;
+        }
+        var frame = _base;
+        if (_blink != null && t < _blinkUntil) frame = _blink;
+
+        // ağız: konuşurken ses seviyesine göre kare seç
+        if ((State == AriaState.Speaking || _smooth > 0.1) && _mouthMid != null)
+        {
+            if (_smooth > 0.5 && _mouthOpen != null) frame = _mouthOpen;
+            else if (_smooth > 0.18) frame = _mouthMid;
+        }
+        dc.DrawImage(frame, rect);
+
+        // kulaklık amblemi parlaması
+        double hl = 0.25 + 0.75 * _smooth;
+        var hg = new RadialGradientBrush();
+        hg.GradientStops.Add(new GradientStop(Color.FromArgb((byte)(160 * hl), 196, 160, 255), 0));
+        hg.GradientStops.Add(new GradientStop(Color.FromArgb(0, 138, 61, 255), 1));
+        dc.DrawEllipse(hg, null, new Point(rect.X + w * 0.33, rect.Y + h * 0.27), w * 0.07, w * 0.07);
+
+        dc.Pop();
+        dc.Pop();
+        dc.Pop();
     }
 }
