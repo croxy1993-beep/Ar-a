@@ -257,6 +257,13 @@
                     <TextBlock x:Name="StatusText" Text="Başlıyor" FontSize="14"/>
                 </StackPanel>
             </Border>
+            <Border x:Name="RemoteBanner" Grid.Column="2" Visibility="Collapsed" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="10,0,0,0"
+                    CornerRadius="16" Padding="12,4,6,4" Background="#CC3B1C80" BorderBrush="#C084FC" BorderThickness="1">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="📱 Telefon bağlı" VerticalAlignment="Center" FontSize="12.5" Margin="0,0,8,0"/>
+                    <Button Content="Kes" Style="{StaticResource Chip}" Margin="0" Click="OnRemoteCut"/>
+                </StackPanel>
+            </Border>
             <TextBlock x:Name="HeardText" Grid.Column="2" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,10" FontSize="11.5" Foreground="#966FC8"/>
             <StackPanel Grid.Column="2" Grid.ColumnSpan="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,16,0">
                 <StackPanel Margin="0,0,18,0" HorizontalAlignment="Right">
@@ -1100,6 +1107,15 @@
                                     </StackPanel>
                                 </Border>
                                 <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,10">
+                                    <Grid>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="Akıllı Bekleme" FontSize="15" FontWeight="SemiBold"/>
+                                            <TextBlock Text="Ekran kapansa bile bilgisayar uykuya geçmesin, Aria dinlemeye devam etsin. (Bilgisayar gerçekten uykuya girerse dinleme durur.)" Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,2,60,0"/>
+                                        </StackPanel>
+                                        <CheckBox x:Name="StandbyCheck" Style="{StaticResource Switch}" HorizontalAlignment="Right" VerticalAlignment="Center" Checked="OnStandbyToggle" Unchecked="OnStandbyToggle"/>
+                                    </Grid>
+                                </Border>
+                                <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,10">
                                     <StackPanel>
                                         <TextBlock Text="Dinleme Hassasiyeti" FontSize="15" FontWeight="SemiBold"/>
                                         <TextBlock Text="Sessiz odada Yüksek, gürültülü ortamda Düşük seç. Aria seni duymuyorsa Yüksek'i dene." Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,2,0,8"/>
@@ -1202,6 +1218,24 @@
                                             <TextBlock Text="Aynı Wi-Fi'deki telefonundan Aria'ya yaz, müzik, ses ve oyun modunu uzaktan yönet." Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,2,60,0"/>
                                         </StackPanel>
                                         <CheckBox x:Name="RemoteCheck" Style="{StaticResource Switch}" HorizontalAlignment="Right" VerticalAlignment="Center" Checked="OnRemoteToggle" Unchecked="OnRemoteToggle"/>
+                                    </Grid>
+                                </Border>
+                                <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,10">
+                                    <Grid>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="Ekranı Görüntülemeye İzin Ver" FontSize="15" FontWeight="SemiBold"/>
+                                            <TextBlock Text="Telefon bilgisayar ekranını canlı görebilir. İlk bağlantıda onay sorulur ve üstte "Telefon bağlı" uyarısı çıkar." Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,2,60,0"/>
+                                        </StackPanel>
+                                        <CheckBox x:Name="RemoteScreenCheck" Style="{StaticResource Switch}" HorizontalAlignment="Right" VerticalAlignment="Center" Checked="OnRemoteScreenToggle" Unchecked="OnRemoteScreenToggle"/>
+                                    </Grid>
+                                </Border>
+                                <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,10">
+                                    <Grid>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="Fare ve Klavye Kontrolüne İzin Ver" FontSize="15" FontWeight="SemiBold"/>
+                                            <TextBlock Text="Telefon fare, tıklama, kaydırma ve klavye gönderebilir. Ctrl+Alt+K ile anında kesilir." Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,2,60,0"/>
+                                        </StackPanel>
+                                        <CheckBox x:Name="RemoteControlCheck" Style="{StaticResource Switch}" HorizontalAlignment="Right" VerticalAlignment="Center" Checked="OnRemoteControlToggle" Unchecked="OnRemoteControlToggle"/>
                                     </Grid>
                                 </Border>
                                 <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,10">

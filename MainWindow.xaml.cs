@@ -71,7 +71,7 @@ public partial class MainWindow : Window
             var now = DateTime.Now;
             TimeText.Text = now.ToString("HH:mm", tr);
             DateText.Text = now.ToString("d MMMM yyyy, dddd", tr);
-            var cpu = SystemStats.Cpu();
+            var cpu = _cpuNow;
             var (ramP, used, total) = SystemStats.Ram();
             PerfChart.Add(cpu, TempService.GpuLoad ?? 0, ramP);
             UpdateHome(cpu, ramP);

@@ -223,6 +223,8 @@ public partial class MainWindow
     // ---------------- her saniye çalışan işler ----------------
     void TickAgent(int tick)
     {
+        _cpuNow = SystemStats.Cpu();
+        UpdateRemoteBanner();
         var now = DateTime.Now;
         var due = Stores.Reminders.All().Where(r => !r.Done && r.Due <= now).ToList();
         if (due.Count > 0)
@@ -371,13 +373,14 @@ public partial class MainWindow
             Native.RegisterHotKey(_hwnd, 2, m, 0x53); // S
             Native.RegisterHotKey(_hwnd, 3, m, 0x54); // T
             Native.RegisterHotKey(_hwnd, 4, m, 0x20); // Boşluk
+            Native.RegisterHotKey(_hwnd, 5, m, 0x4B); // K: uzaktan erişimi hemen kes
         }
         catch { }
     }
 
     void UnregisterHotkeys()
     {
-        try { for (int i = 1; i <= 4; i++) Native.UnregisterHotKey(_hwnd, i); } catch { }
+        try { for (int i = 1; i <= 5; i++) Native.UnregisterHotKey(_hwnd, i); } catch { }
     }
 
     IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -391,6 +394,7 @@ public partial class MainWindow
                 case 2: StopSpeaking(); break;
                 case 3: _ = SelectedTextAsync(); break;
                 case 4: _ = VoiceHotkeyAsync(); break;
+                case 5: RevokeRemote(); break;
             }
         }
         return IntPtr.Zero;
